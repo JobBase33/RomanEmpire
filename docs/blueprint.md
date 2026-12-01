@@ -1,0 +1,91 @@
+# Roman Tycoon Blueprint
+
+Source of truth for the build. Structure below is locked. Balance numbers (costs, timers, output) are expected to change after playtesting, so keep them in data files, never in code.
+
+Platform: Godot 4, Android first, iOS later. Orientation: not decided yet (recommendation: portrait). Ask before UI work.
+
+## 1. Game design
+
+A tap-to-collect idle tycoon with a cartoon isometric look. Buildings produce on their own, the player taps each one to collect, spends coins plus a material on upgrades, and reaches city center level 10 to unlock the next city. Players should reach Rome in about a week of casual play.
+
+- Collecting: tap each building to collect. Output is stored up to a storage cap that grows with level.
+- Upgrade timers: real time, never more than 12 hours. Players start with 2 simultaneous upgrades (builders) and unlock more later.
+- Employees: bought, not assigned. Each building has 5 hire slots, unlocking at levels 2, 4, 6, 8 and 10 (starting guess, tune in data). Each hire adds output.
+- Levels: every building maxes at level 10. Its look changes at levels 1, 4, 7 and 10.
+- Resources: coins, food, wood, stone, iron, tools. The forge turns iron into tools. Every upgrade costs coins plus one material.
+- Level cost growth: about 1.5x per level, with a few hand-tuned exceptions. The growth value lives in the data files.
+- Villagers: they never eat. They walk around as pure decoration, capped at a few dozen on screen. Hires and housing raise the cap.
+- Unlock order: farm, lumber camp, quarry, iron mine, then the city buildings.
+- City center gating: each city center level requires certain other buildings at a minimum level (for example, center level 5 needs the farm and forge at level 5). Gating rules live in data.
+- No free building placement. Plots are fixed per city.
+
+## 2. Buildings in each city
+
+| Building | Count per city | What it does |
+| --- | --- | --- |
+| City center | 1 | Gate. Level 10 unlocks the next city |
+| Farm | 1 | Food |
+| Lumber camp | 1 | Wood |
+| Quarry | 1 | Stone |
+| Iron mine | 1 | Raw iron |
+| Forge group | up to 6 buildings | Turns iron into tools |
+| Market group | up to 6 buildings | Coins |
+| Barracks group | up to 6 buildings | Strength stat, reserved for Colosseum fights later |
+| Housing group | up to 6 bundles | Raises villager cap and unlocks extra hire slots nearby |
+| Roads | whole district | Small output boost to every building, levels 1 to 10 |
+| Colosseum plot | 1 | Reserved, locked until a future update |
+
+A group has one tap, one storage pool and one "last collected" timestamp. Each building inside a group has its own level and its own upgrades. The group's output is the sum of its buildings.
+
+## 3. Cities
+
+- First release: starting village, Capua, Ostia, Rome.
+- Later updates: Gaul, Carthage, Egypt, Britannia, and other civilizations.
+- Every city uses the same building types, laid out differently and drawn in its own style. A unique extra building per city (an Ostia harbor, for example) is optional.
+- Old cities keep producing after the player moves on.
+- A "collect all in this city" button unlocks as a mid-game reward (suggested: city center level 5).
+- City switching: tabs at launch. A world map comes later.
+
+## 4. Data, saves, screens
+
+Data files: building types, resources, hire costs and city center gating rules each have their own file. Each city has a layout file listing its buildings, positions and art set. Nothing Roman is hardcoded, so a new civilization is new data and new art, not new code.
+
+Balance: all costs, timers and output live in data files that can be exported from a Google Sheet. No separate offline cap, because storage caps already limit how much builds up.
+
+Production math: never loop over buildings every frame. Compute waiting output from the last-collected timestamp when needed. Tick at most once per second. Update the UI through signals only when a value changes. Pool objects for floating text and villagers.
+
+Save file (one JSON file):
+- Version number so updates never break old saves
+- Current resources and builder count
+- Per city: unlocked or not, and every building's level, hires and last-collected timestamp
+- The upgrade queue with finish times
+- Strength stat (reserved for the Colosseum)
+- Purchase flags
+- Autosave every 30 seconds and whenever the app goes to the background. Villagers are not saved, they are rebuilt from hires and housing.
+- Timers use the phone's clock. The game refuses to let time go backward.
+
+Cloud save at launch through Google Play Games and Apple's equivalent. On conflict, the save with more progress wins, with a prompt for close calls. The stores restore purchases after reinstall.
+
+Screens:
+- City view: isometric city with pan and zoom. A badge on a building means it is full or an upgrade finished.
+- Top bar: the six resources and a builder counter.
+- Building popup: tapping collects first, then a bottom sheet shows level, output, storage, hires and the upgrade button with cost and time.
+- City center popup: the same, plus the list of buildings needed for the next level.
+- City tabs, shop, settings. The shop sells extra builders, remove ads and starter packs.
+- Notifications when an upgrade finishes or a building is full, with an off switch.
+- Rewarded ad: optional, cuts about 30 minutes off an upgrade.
+
+## 5. Art contract
+
+Images load from res://art/<city>/<buildingId>_L<NN>.png where NN is 01, 04, 07 or 10.
+- Levels 1-3 use L01, levels 4-6 use L04, levels 7-9 use L07, level 10 uses L10.
+- If a file is missing, draw a colored box with the building name so the game still runs.
+- Real art is made separately in Canva and dropped into the art folder.
+- Art style: cartoon isometric, thick dark outlines, saturated colors, three-quarter view from above-left, no ground tile on buildings, plain background removed before import. Buildings differ in size, so fit each to a size grid.
+- Text such as names and banners is drawn in the game, never in the images.
+
+Approximate art count: about 160 building images (10 building types x 4 milestone looks x 4 cities), plus ground scenery per city, 4 to 6 villager types, 6 resource icons and about 30 interface pieces.
+
+## 6. Later list (do not build yet)
+
+Colosseum fights, the four later provinces and other civilizations, daily quests, a world map, more builders, extra monetization.
