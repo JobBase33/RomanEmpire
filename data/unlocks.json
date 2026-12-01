@@ -1,0 +1,14 @@
+{
+  "building_unlock_center_level": {
+    "farm": 1,
+    "market": 1,
+    "lumber_camp": 2,
+    "quarry": 3,
+    "iron_mine": 4,
+    "forge": 5,
+    "housing": 6,
+    "barracks": 7
+  },
+  "collect_all_center_level": 5,
+  "group_next_member_level": 3
+}

@@ -12,6 +12,7 @@ var resources_by_id: Dictionary = {}
 var building_types: Dictionary = {}  # type id -> definition
 var hires: Dictionary = {}
 var gating: Dictionary = {}          # city id -> { "<center level>": { type id: min level } }
+var unlocks: Dictionary = {}         # what each city center level opens
 var cities: Dictionary = {}          # city id -> layout
 var city_order: Array = []
 var errors: Array = []
@@ -24,6 +25,7 @@ func load_all(dir: String = DATA_DIR) -> bool:
 	building_types = _as_dict(_read(dir + "building_types.json"), "building_types.json")
 	hires = _as_dict(_read(dir + "hires.json"), "hires.json")
 	gating = _as_dict(_read(dir + "gating.json"), "gating.json")
+	unlocks = _as_dict(_read(dir + "unlocks.json"), "unlocks.json")
 
 	resource_ids.clear()
 	resources_by_id.clear()
@@ -98,13 +100,19 @@ func _validate() -> void:
 		var seen := {}
 		var centers := 0
 		for b in cities[city_id].get("buildings", []):
-			if seen.has(b.get("id")):
-				errors.append("%s has two buildings with id \"%s\"" % [city_id, b.get("id")])
-			seen[b.get("id")] = true
 			if not building_types.has(b.get("type")):
-				errors.append("%s building \"%s\" has unknown type \"%s\"" % [city_id, b.get("id"), b.get("type")])
+				errors.append("%s entry \"%s\" has unknown type \"%s\"" % [city_id, b.get("id"), b.get("type")])
 			elif building_types[b["type"]].get("is_city_center", false):
 				centers += 1
+			# A group lists its buildings under "members"; a single building is its own entry.
+			var units: Array = b.get("members", [])
+			for unit in units + [b]:
+				if seen.has(unit.get("id")):
+					errors.append("%s has two entries with id \"%s\"" % [city_id, unit.get("id")])
+				seen[unit.get("id")] = true
+			for unit in (units if b.has("members") else [b]):
+				if not (unit.get("grid") is Array and unit["grid"].size() == 2):
+					errors.append("%s building \"%s\" needs a grid position [x, y]" % [city_id, unit.get("id")])
 		if centers != 1:
 			errors.append("%s needs exactly one city center, found %d" % [city_id, centers])
 		for level_key in gating.get(city_id, {}):

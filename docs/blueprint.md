@@ -89,3 +89,13 @@ Approximate art count: about 160 building images (10 building types x 4 mileston
 ## 6. Later list (do not build yet)
 
 Colosseum fights, the four later provinces and other civilizations, daily quests, a world map, more builders, extra monetization.
+
+## 7. Additions (locked; all numbers stay in data files)
+
+1. Village coins: the starting village has a market group that starts with one stall. The city center is a pure gate and produces nothing. The player also starts with a small pile of coins, food and wood, enough for the first two or three upgrades.
+2. What unlocks each building type is the city center level: level 1 starts the farm and market, 2 the lumber camp, 3 the quarry, 4 the iron mine, 5 the forge and the "collect all" button, 6 housing, 7 barracks. Gating rules also still require specific buildings at minimum levels, as in the blueprint.
+3. Buildings inside a group unlock one at a time. The next building in a group opens when the previous one reaches level 3.
+4. The market needs no inputs. It produces coins on its own. Ignore any earlier wording that says it turns goods into coins.
+5. The forge is the only processing building. When tapped, it converts the stored iron into tools.
+6. A new game starts with: city center level 1, one farm, one market, and the starting resource pile from item 1.
+7. Orientation: portrait.

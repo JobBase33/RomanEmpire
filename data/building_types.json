@@ -4,11 +4,7 @@
     "color": "#c8553d",
     "size": [2, 2],
     "is_city_center": true,
-    "produces": "coins",
-    "base_rate_per_hour": 240,
-    "rate_growth": 1.35,
-    "base_storage": 120,
-    "storage_growth": 1.6,
+    "produces": null,
     "upgrade": {
       "material": "stone",
       "base_coins": 80,
@@ -17,7 +13,8 @@
       "base_seconds": 10,
       "time_growth": 2.5,
       "overrides": {
-        "2": { "material": "wood", "material_amount": 40 }
+        "2": { "material": "food", "material_amount": 40 },
+        "3": { "material": "wood", "material_amount": 60 }
       }
     }
   },
@@ -33,6 +30,24 @@
     "upgrade": {
       "material": "wood",
       "base_coins": 40,
+      "base_material": 15,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "market": {
+    "name": "Market",
+    "color": "#e0a030",
+    "size": [1, 1],
+    "produces": "coins",
+    "base_rate_per_hour": 200,
+    "rate_growth": 1.3,
+    "base_storage": 100,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "food",
+      "base_coins": 50,
       "base_material": 20,
       "cost_growth": 1.5,
       "base_seconds": 10,

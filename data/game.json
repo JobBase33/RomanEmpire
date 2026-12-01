@@ -4,7 +4,7 @@
   "cities": ["village"],
   "starting_city": "village",
   "starting_builders": 2,
-  "starting_resources": { "coins": 150, "food": 30, "wood": 40, "stone": 0, "iron": 0, "tools": 0 },
+  "starting_resources": { "coins": 250, "food": 60, "wood": 80, "stone": 0, "iron": 0, "tools": 0 },
   "max_level": 10,
   "art_milestones": [1, 4, 7, 10],
   "max_upgrade_seconds": 43200,
