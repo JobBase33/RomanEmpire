@@ -1,0 +1,12 @@
+{
+  "id": "village",
+  "name": "Village",
+  "art_set": "village",
+  "ground_color": "#8fbf6a",
+  "buildings": [
+    { "id": "center", "type": "city_center", "grid": [0, 0],  "start_level": 1 },
+    { "id": "farm",   "type": "farm",        "grid": [-2, 1], "start_level": 1 },
+    { "id": "lumber", "type": "lumber_camp", "grid": [2, -1], "start_level": 1 },
+    { "id": "quarry", "type": "quarry",      "grid": [1, 3],  "start_level": 0, "unlock_center_level": 2 }
+  ]
+}

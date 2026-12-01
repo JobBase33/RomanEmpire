@@ -1,0 +1,78 @@
+{
+  "city_center": {
+    "name": "City Center",
+    "color": "#c8553d",
+    "size": [2, 2],
+    "is_city_center": true,
+    "produces": "coins",
+    "base_rate_per_hour": 240,
+    "rate_growth": 1.35,
+    "base_storage": 120,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "stone",
+      "base_coins": 80,
+      "base_material": 30,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.5,
+      "overrides": {
+        "2": { "material": "wood", "material_amount": 40 }
+      }
+    }
+  },
+  "farm": {
+    "name": "Farm",
+    "color": "#7bc043",
+    "size": [1, 1],
+    "produces": "food",
+    "base_rate_per_hour": 180,
+    "rate_growth": 1.3,
+    "base_storage": 90,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "wood",
+      "base_coins": 40,
+      "base_material": 20,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "lumber_camp": {
+    "name": "Lumber Camp",
+    "color": "#a9713c",
+    "size": [1, 1],
+    "produces": "wood",
+    "base_rate_per_hour": 150,
+    "rate_growth": 1.3,
+    "base_storage": 75,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "food",
+      "base_coins": 40,
+      "base_material": 20,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "quarry": {
+    "name": "Quarry",
+    "color": "#9aa3ab",
+    "size": [1, 1],
+    "produces": "stone",
+    "base_rate_per_hour": 120,
+    "rate_growth": 1.3,
+    "base_storage": 60,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "wood",
+      "base_coins": 60,
+      "base_material": 30,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  }
+}

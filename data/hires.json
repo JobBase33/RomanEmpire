@@ -1,0 +1,11 @@
+{
+  "slot_unlock_levels": [2, 4, 6, 8, 10],
+  "slot_costs": [
+    { "coins": 100 },
+    { "coins": 400 },
+    { "coins": 1500 },
+    { "coins": 5000 },
+    { "coins": 15000 }
+  ],
+  "output_bonus_per_hire": 0.2
+}

@@ -1,0 +1,8 @@
+[
+  { "id": "coins", "name": "Coins", "short": "Co", "color": "#f2c230" },
+  { "id": "food",  "name": "Food",  "short": "Fo", "color": "#7bc043" },
+  { "id": "wood",  "name": "Wood",  "short": "Wo", "color": "#a9713c" },
+  { "id": "stone", "name": "Stone", "short": "St", "color": "#9aa3ab" },
+  { "id": "iron",  "name": "Iron",  "short": "Ir", "color": "#5f7d95" },
+  { "id": "tools", "name": "Tools", "short": "To", "color": "#c86f3c" }
+]

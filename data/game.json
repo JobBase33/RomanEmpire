@@ -1,0 +1,14 @@
+{
+  "title": "Roman Tycoon",
+  "save_version": 1,
+  "cities": ["village"],
+  "starting_city": "village",
+  "starting_builders": 2,
+  "starting_resources": { "coins": 150, "food": 30, "wood": 40, "stone": 0, "iron": 0, "tools": 0 },
+  "max_level": 10,
+  "art_milestones": [1, 4, 7, 10],
+  "max_upgrade_seconds": 43200,
+  "tick_seconds": 1,
+  "autosave_seconds": 30,
+  "villagers": { "max_on_screen": 36, "base_cap": 6, "cap_per_hire": 1 }
+}
