@@ -9,7 +9,6 @@ const IsoArt = preload("res://scripts/ui/iso_art.gd")
 const TILE_W := 150.0
 const TILE_H := 75.0
 const OUTLINE := Color("#2b2118")
-const ART_SCALE := 1.2
 
 var city_id := ""
 var building_id := ""
@@ -21,6 +20,7 @@ var _full := false
 var _size := Vector2.ONE
 var _font: Font
 var _pill_box := StyleBoxFlat.new()
+var _art_rect := Rect2()    # where the image was last drawn, if this building has one
 
 
 ## Screen position of the middle of a footprint on the isometric grid.
@@ -81,12 +81,25 @@ func _box_rect() -> Rect2:
 
 ## Tap area, in this node's own coordinates.
 func hit_rect() -> Rect2:
-	return _box_rect().grow(12.0)
+	return _art_rect if _art_rect.has_area() else _box_rect().grow(12.0)
 
 
 ## How far below the building's middle its front edge is, for villagers.
 func front_offset() -> float:
-	return _foot().y * 0.5 + 22.0
+	return (_art_rect.end.y if _art_rect.has_area() else _foot().y * 0.5) + 18.0
+
+
+## Where an image goes. Art is drawn as wide as it can be while leaving the
+## streets around its block clear, and placed so the diamond it stands on
+## is centered on the block: the image's bottom edge is the diamond's front
+## corner, which lies a quarter of the width below the middle.
+func _fit_art(tex: Texture2D) -> Rect2:
+	var streets: Dictionary = GameState.data.cities[city_id].get("streets", {})
+	var block := float(streets.get("spacing", 2.5))
+	var tiles := minf((_size.x + _size.y) / 2.0 + float(streets.get("art_grow", 0.45)), block - float(streets.get("art_margin", 0.45)))
+	var w := tiles * TILE_W
+	var h := w * tex.get_height() / float(tex.get_width())
+	return Rect2(-w / 2.0, w / 4.0 - h, w, h)
 
 
 ## A building that has not been bought yet is not drawn and cannot be tapped.
@@ -102,6 +115,7 @@ func _draw() -> void:
 	var diamond := PackedVector2Array()
 
 	if level <= 0:
+		_art_rect = Rect2()
 		if GameState.is_upgrading(city_id, building_id):
 			_draw_construction(type, color, diamond)
 		return
@@ -114,11 +128,11 @@ func _draw() -> void:
 	if tex == null:
 		# A city without its own picture of this building borrows the fallback set's.
 		tex = ArtLoader.texture(GameState.data.game.get("fallback_art_set", ""), building_type, level, milestones)
+	_art_rect = Rect2()
 	if tex != null:
-		# Art fills its block: a little wider than the footprint, standing on its front corner.
-		var w := foot.x * ART_SCALE
-		var h := w * tex.get_height() / float(tex.get_width())
-		draw_texture_rect(tex, Rect2(-w / 2.0, foot.y * ART_SCALE / 2.0 - h, w, h), false)
+		_art_rect = _fit_art(tex)
+		draw_texture_rect(tex, _art_rect, false)
+		box = _art_rect
 	else:
 		# No image yet: draw a stand-in shape for this look milestone.
 		var stage := -1
@@ -127,7 +141,7 @@ func _draw() -> void:
 				stage += 1
 		IsoArt.building(self, type.get("look", {}), maxi(stage, 0), (_size.x + _size.y) / 2.0)
 
-	_pill("Lv %d" % level, Vector2(0, foot.y * 0.5 + 6), OUTLINE, Color.WHITE, 15)
+	_pill("Lv %d" % level, Vector2(0, (box.end.y if _art_rect.has_area() else foot.y * 0.5) + 8), OUTLINE, Color.WHITE, 15)
 
 	if GameState.is_upgrading(city_id, building_id):
 		var left: float = GameState.upgrade_seconds_left(city_id, building_id)
@@ -137,10 +151,10 @@ func _draw() -> void:
 		# A full forge with no iron to work on.
 		var input: Dictionary = GameState.consumed_input(city_id, _site)
 		var need: String = GameState.data.resources_by_id.get(input.get("resource", ""), {}).get("name", "input")
-		_pill("Needs " + need, Vector2(box.end.x - 6, box.position.y + 2), Color("#d62828"), Color.WHITE, 17)
+		_pill("Needs " + need, Vector2(box.end.x - 30, box.position.y + 14), Color("#d62828"), Color.WHITE, 17)
 	if _shows_badge and _pending > 0:
 		var res: Dictionary = GameState.data.resources_by_id.get(GameState.produced_resource(city_id, _site), {})
-		var at := Vector2(box.end.x - 6, box.position.y + 2)
+		var at := Vector2(box.end.x - 30, box.position.y + 14)
 		if _full:
 			_pill("FULL  +%s" % Fmt.num(_pending), at, Color("#d62828"), Color.WHITE, 19)
 		else:
