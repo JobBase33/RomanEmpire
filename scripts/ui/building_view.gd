@@ -9,6 +9,7 @@ const IsoArt = preload("res://scripts/ui/iso_art.gd")
 const TILE_W := 150.0
 const TILE_H := 75.0
 const OUTLINE := Color("#2b2118")
+const ART_SCALE := 1.2
 
 var city_id := ""
 var building_id := ""
@@ -108,11 +109,16 @@ func _draw() -> void:
 	var box := _box_rect()
 	var layout: Dictionary = GameState.data.cities[city_id]
 	var milestones: Array = GameState.data.game.get("art_milestones", [1])
-	var tex: Texture2D = ArtLoader.texture(layout.get("art_set", city_id), GameState.type_id(city_id, building_id), level, milestones)
+	var building_type: String = GameState.type_id(city_id, building_id)
+	var tex: Texture2D = ArtLoader.texture(layout.get("art_set", city_id), building_type, level, milestones)
+	if tex == null:
+		# A city without its own picture of this building borrows the fallback set's.
+		tex = ArtLoader.texture(GameState.data.game.get("fallback_art_set", ""), building_type, level, milestones)
 	if tex != null:
-		var w := foot.x
+		# Art fills its block: a little wider than the footprint, standing on its front corner.
+		var w := foot.x * ART_SCALE
 		var h := w * tex.get_height() / float(tex.get_width())
-		draw_texture_rect(tex, Rect2(-w / 2.0, foot.y / 2.0 - h, w, h), false)
+		draw_texture_rect(tex, Rect2(-w / 2.0, foot.y * ART_SCALE / 2.0 - h, w, h), false)
 	else:
 		# No image yet: draw a stand-in shape for this look milestone.
 		var stage := -1

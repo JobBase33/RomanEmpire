@@ -1,0 +1,37 @@
+building,level,godot_path,canva_cutout_id,canva_original_id,status,link_to_open_and_download,link_is_for
+city_center,1,res://art/village/village_cityCenter_L01.png,,MAHchQNZ64I,cutout needed,https://www.canva.com/M/MAHchQNZ64I,original (grey background)
+city_center,4,res://art/village/village_cityCenter_L04.png,,MAHchZX_n0E,cutout needed,https://www.canva.com/M/MAHchZX_n0E,original (grey background)
+city_center,7,res://art/village/village_cityCenter_L07.png,,MAHche5QWzg,cutout needed,https://www.canva.com/M/MAHche5QWzg,original (grey background)
+city_center,10,res://art/village/village_cityCenter_L10.png,,MAHchRG9_cY,cutout needed,https://www.canva.com/M/MAHchRG9_cY,original (grey background)
+farm,1,res://art/village/village_farm_L01.png,,MAHcheJOjto,cutout needed,https://www.canva.com/M/MAHcheJOjto,original (grey background)
+farm,4,res://art/village/village_farm_L04.png,MAHchZ4V7Jk,MAHchds9j2U,ready,https://www.canva.com/M/MAHchZ4V7Jk,cutout
+farm,7,res://art/village/village_farm_L07.png,MAHchS9ZNc4,MAHchRiAHk0,ready,https://www.canva.com/M/MAHchS9ZNc4,cutout
+farm,10,res://art/village/village_farm_L10.png,MAHchVWXirw,MAHchVuMXaE,ready,https://www.canva.com/M/MAHchVWXirw,cutout
+lumber_camp,1,res://art/village/village_lumberCamp_L01.png,,MAHchUTU_sQ,cutout needed,https://www.canva.com/M/MAHchUTU_sQ,original (grey background)
+lumber_camp,4,res://art/village/village_lumberCamp_L04.png,MAHchcTdd5I,MAHchfZsjTo,ready,https://www.canva.com/M/MAHchcTdd5I,cutout
+lumber_camp,7,res://art/village/village_lumberCamp_L07.png,MAHchVigRfo,MAHchf4KNOY,ready,https://www.canva.com/M/MAHchVigRfo,cutout
+lumber_camp,10,res://art/village/village_lumberCamp_L10.png,MAHchZigT2g,MAHchcb5-FM,ready,https://www.canva.com/M/MAHchZigT2g,cutout
+quarry,1,res://art/village/village_quarry_L01.png,,MAHchUqb5NM,cutout needed,https://www.canva.com/M/MAHchUqb5NM,original (grey background)
+quarry,4,res://art/village/village_quarry_L04.png,MAHchaLaEaw,MAHchWfTgfw,ready,https://www.canva.com/M/MAHchaLaEaw,cutout
+quarry,7,res://art/village/village_quarry_L07.png,MAHchSnYCAo,MAHchdC-RUM,ready,https://www.canva.com/M/MAHchSnYCAo,cutout
+quarry,10,res://art/village/village_quarry_L10.png,MAHchV5NRPM,MAHcheYy-6w,ready,https://www.canva.com/M/MAHchV5NRPM,cutout
+iron_mine,1,res://art/village/village_ironMine_L01.png,,MAHchbhjutA,cutout needed,https://www.canva.com/M/MAHchbhjutA,original (grey background)
+iron_mine,4,res://art/village/village_ironMine_L04.png,MAHchi6ha34,MAHchhnOwk8,ready,https://www.canva.com/M/MAHchi6ha34,cutout
+iron_mine,7,res://art/village/village_ironMine_L07.png,MAHchhxT-CE,MAHchsfDHC8,ready,https://www.canva.com/M/MAHchhxT-CE,cutout
+iron_mine,10,res://art/village/village_ironMine_L10.png,MAHchgk3KR4,MAHchjR1PVc,ready,https://www.canva.com/M/MAHchgk3KR4,cutout
+forge,1,res://art/village/village_forge_L01.png,,MAHchV19MHo,cutout needed,https://www.canva.com/M/MAHchV19MHo,original (grey background)
+forge,4,res://art/village/village_forge_L04.png,MAHchv9MSnY,MAHchuxgiug,ready,https://www.canva.com/M/MAHchv9MSnY,cutout
+forge,7,res://art/village/village_forge_L07.png,MAHchuLJIrQ,MAHchryZ5xI,ready (redone to differ from L4),https://www.canva.com/M/MAHchuLJIrQ,cutout
+forge,10,res://art/village/village_forge_L10.png,MAHchmpQXgM,MAHchpEkz-s,ready,https://www.canva.com/M/MAHchmpQXgM,cutout
+market,1,res://art/village/village_market_L01.png,,MAHchZ2QleY,cutout needed (L1 not yet restyled to match new market look),https://www.canva.com/M/MAHchZ2QleY,original (grey background)
+market,4,res://art/village/village_market_L04.png,MAHchjPc_So,MAHchouAbOg,ready (redone with market look),https://www.canva.com/M/MAHchjPc_So,cutout
+market,7,res://art/village/village_market_L07.png,MAHchibtjxg,MAHchgcmaP4,ready (redone with market look),https://www.canva.com/M/MAHchibtjxg,cutout
+market,10,res://art/village/village_market_L10.png,MAHchoX6tmY,MAHchqUmaUM,ready (redone with market look),https://www.canva.com/M/MAHchoX6tmY,cutout
+housing,1,res://art/village/village_housing_L01.png,,MAHchdLDCeQ,cutout needed,https://www.canva.com/M/MAHchdLDCeQ,original (grey background)
+housing,4,res://art/village/village_housing_L04.png,MAHchgWyr7A,MAHchr5XBWY,ready,https://www.canva.com/M/MAHchgWyr7A,cutout
+housing,7,res://art/village/village_housing_L07.png,MAHchu3HQUU,MAHchoqqexo,ready,https://www.canva.com/M/MAHchu3HQUU,cutout
+housing,10,res://art/village/village_housing_L10.png,MAHcho229EE,MAHchji_d1M,ready,https://www.canva.com/M/MAHcho229EE,cutout
+barracks,1,res://art/village/village_barracks_L01.png,MAHchWeFTE4,MAHchXPPXKo,ready,https://www.canva.com/M/MAHchWeFTE4,cutout
+barracks,4,res://art/village/village_barracks_L04.png,MAHchkfIt3k,MAHchqS2hqE,ready,https://www.canva.com/M/MAHchkfIt3k,cutout
+barracks,7,res://art/village/village_barracks_L07.png,MAHchtDoYV0,MAHchthxvHc,ready,https://www.canva.com/M/MAHchtDoYV0,cutout
+barracks,10,res://art/village/village_barracks_L10.png,MAHchhKngfM,MAHchjlE5YA,ready,https://www.canva.com/M/MAHchhKngfM,cutout

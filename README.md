@@ -47,6 +47,10 @@ Type ids are the keys in `data/building_types.json`: `city_center`, `farm`, `mar
 A missing file shows a stand-in drawn with shapes (a columned hall, a striped stall, tents and so on). Which stand-in a type uses is its `look` in `data/building_types.json`.
 Images are scaled to the width of the building's footprint and stand on its bottom corner.
 
+A city with no picture of its own for a building borrows the one from the `fallback_art_set` in `data/game.json` (the village), so new art shows up in every city until that city gets its own.
+
+`tools/cutout.py` prepares a raw image: it removes a flat background if the image has no transparency, crops tight and saves a PNG. `art/village/canva_manifest.csv` records which Canva image each village building came from.
+
 Optional extras, each with a drawn placeholder when missing:
 
 - Scenery outside the walls: `art/<art set>/scenery_tree.png`, `scenery_pine.png`, `scenery_bush.png`, `scenery_rock.png`

@@ -33,5 +33,6 @@
     "cap_per_hire": 0.25,
     "kinds": 5,
     "soldiers_per_barracks": 2
-  }
+  },
+  "fallback_art_set": "village"
 }
