@@ -78,33 +78,64 @@ func _draw_ground() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if _touches.is_empty():
-				_moved = 0.0
-			_touches[event.index] = event.position
+			_press(event.index, event.position)
 		else:
-			if _touches.size() == 1 and _moved < TAP_SLOP:
-				_tap(event.position)
-			_touches.erase(event.index)
-	elif event is InputEventScreenDrag and _touches.has(event.index):
-		if _touches.size() == 1:
-			_world.position += event.relative
-			_moved += event.relative.length()
-		elif _touches.size() == 2:
-			var other: Vector2 = _touches[_other_finger(event.index)]
-			var before: float = (_touches[event.index] as Vector2).distance_to(other)
-			var after: float = event.position.distance_to(other)
-			if before > 1.0:
-				_zoom_at((event.position + other) / 2.0, after / before)
-			_moved = TAP_SLOP
-		_touches[event.index] = event.position
-		_clamp_pan()
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_release(event.index, event.position)
+	elif event is InputEventScreenDrag:
+		_move(event.index, event.position, event.relative)
+	elif event is InputEventMouseButton:
+		# A real mouse (desktop). Mouse events that Godot makes up from a
+		# finger on a phone are skipped, since the touch was handled above.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_press(0, event.position)
+			else:
+				_release(0, event.position)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_at(event.position, 1.1)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_at(event.position, 1.0 / 1.1)
+	elif event is InputEventMouseMotion:
+		if event.device != InputEvent.DEVICE_ID_EMULATION and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_move(0, event.position, event.relative)
 	elif event is InputEventMagnifyGesture:
 		_zoom_at(event.position, event.factor)
+	elif event is InputEventPanGesture:
+		# Two-finger scroll on a trackpad zooms.
+		_zoom_at(event.position, 1.0 - event.delta.y * 0.05)
+
+
+func _press(index: int, pos: Vector2) -> void:
+	if _touches.is_empty():
+		_moved = 0.0
+	_touches[index] = pos
+
+
+func _release(index: int, pos: Vector2) -> void:
+	if not _touches.has(index):
+		return
+	if _touches.size() == 1 and _moved < TAP_SLOP:
+		_tap(pos)
+	_touches.erase(index)
+
+
+func _move(index: int, pos: Vector2, relative: Vector2) -> void:
+	if not _touches.has(index):
+		return
+	if _touches.size() == 1:
+		_world.position += relative
+		_moved += relative.length()
+	elif _touches.size() == 2:
+		var other: Vector2 = _touches[_other_finger(index)]
+		var before: float = (_touches[index] as Vector2).distance_to(other)
+		var after: float = pos.distance_to(other)
+		if before > 1.0:
+			_zoom_at((pos + other) / 2.0, after / before)
+		_moved = TAP_SLOP
+	_touches[index] = pos
+	_clamp_pan()
 
 
 func _other_finger(index: int) -> int:
