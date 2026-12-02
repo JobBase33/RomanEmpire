@@ -266,5 +266,30 @@
       "base_seconds": 10,
       "time_growth": 2.4
     }
+  },
+  "tower": {
+    "name": "Watchtower",
+    "color": "#8a8f98",
+    "size": [
+      1,
+      1
+    ],
+    "produces": null,
+    "defense_base": 10,
+    "defense_growth": 1.4,
+    "look": {
+      "shape": "tower",
+      "wall": "#cfc8b8",
+      "roof": "#8c3b2a",
+      "accent": "#c1272d"
+    },
+    "upgrade": {
+      "material": "stone",
+      "base_coins": 100,
+      "base_material": 60,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
   }
 }

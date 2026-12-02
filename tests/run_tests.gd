@@ -25,7 +25,7 @@ func _init() -> void:
 		var only := OS.get_environment("ONLY_TEST")
 		for t in ["production", "collect", "upgrade", "builders", "gating", "unlock_plot",
 				"offline_upgrade", "hires", "save_roundtrip", "clock_backward", "signals",
-				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "forge", "roads", "housing", "barracks",
+				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "forge", "roads", "housing", "barracks", "towers",
 				"cities", "honest_playthrough"]:
 			if only != "" and only != t:
 				continue
@@ -258,7 +258,7 @@ func test_save_roundtrip() -> void:
 	check(gs.save_game(), "save is written")
 	var raw: Dictionary = SaveStore.read(SAVE)
 	check(int(raw.get("version", 0)) == int(data.game["save_version"]), "save has a version number")
-	for key in ["resources", "builders", "cities", "upgrades", "strength", "purchases", "last_seen_time"]:
+	for key in ["resources", "builders", "cities", "upgrades", "strength", "defense", "purchases", "last_seen_time"]:
 		check(raw.has(key), "save has \"%s\"" % key)
 	var b := fresh()
 	check(b.load_game(), "save loads")
@@ -659,3 +659,30 @@ func test_cities() -> void:
 				longest = maxi(longest, b.upgrade_cost(city, id)["seconds"])
 	check(longest <= int(data.game["max_upgrade_seconds"]), "no timer in any city is over the limit (longest %.1f hours)" % (longest / 3600.0))
 	print("    longest upgrade timer in the game: %.1f hours" % (longest / 3600.0))
+
+
+func test_towers() -> void:
+	print("watchtowers")
+	var gs := fresh()
+	rich(gs)
+	var t: Dictionary = data.building_types["tower"]
+	var opens := int(data.unlocks["building_unlock_center_level"]["tower"])
+	check(gs.defense == 0, "no defense without towers")
+	check(gs.lock_info(C, "tower_1").get("center_level") == opens, "towers wait for the center level in data")
+	force(gs, "center", opens)
+	var offered: Array = gs.build_menu(C).filter(func(item): return item["type"] == "tower")
+	check(offered.size() == 1 and offered[0]["building"] == "tower_1", "the build menu offers the first tower")
+	level_to(gs, "tower_1", 1)
+	check(gs.defense == int(round(t["defense_base"])), "a tower gives defense")
+	check(gs.strength == 0, "and leaves strength alone")
+	level_to(gs, "tower_1", 3)
+	level_to(gs, "tower_2", 1)
+	var expected := int(round(t["defense_base"] * pow(t["defense_growth"], 2) + t["defense_base"]))
+	check(gs.defense == expected and gs.city_defense(C) == expected, "defense grows with level and adds up")
+	check(gs.hire_block_reason(C, "tower_1") == "no_output" and gs.pending(C, "towers") == 0, "towers produce nothing and take no workers")
+	for req in data.gating["default"]:
+		check(not data.gating["default"][req].has("tower"), "towers are optional for city center level %s" % req)
+	gs.save_game()
+	var b := fresh()
+	b.load_game()
+	check(b.defense == expected and b.level(C, "tower_1") == 3, "towers and defense survive a save")

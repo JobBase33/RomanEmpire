@@ -22,6 +22,7 @@ signal upgrade_started(city_id: String, building_id: String, finish_time: float)
 signal upgrade_finished(city_id: String, building_id: String, new_level: int)
 signal city_unlocked(city_id: String)
 signal strength_changed(amount: int)
+signal defense_changed(amount: int)
 signal active_city_changed(city_id: String)
 ## Once a second, for countdown labels that are on screen.
 signal ticked(now: float)
@@ -43,6 +44,7 @@ var builders_total := 0
 var cities: Dictionary = {}
 var upgrades: Array = []          # [{ city, building, start_time, finish_time }]
 var strength := 0                 # reserved for the Colosseum
+var defense := 0                  # reserved for invaders
 var purchases: Dictionary = {}    # reserved for the shop
 var active_city := ""
 
@@ -130,7 +132,7 @@ func _build_index() -> void:
 					"index": i,
 					"in_group": is_group,
 					"grid": unit.get("grid", [0, 0]),
-					# Outside the city wall (farms, mines); only the screen cares.
+					# Off the street grid (farms and mines outside the wall, towers on it); only the screen cares.
 					"outside": bool(unit.get("outside", false)),
 					# A district building (roads) covers the whole city and has no spot of its own.
 					"district": bool(data.building_types.get(entry["type"], {}).get("district", false)),
@@ -575,20 +577,40 @@ func _restore_waiting(city_id: String, at: float, earned: Dictionary) -> void:
 		_set_waiting(city_id, site_id, at, earned[site_id])
 
 
-## Strength comes from barracks in every city. It is only a number for now;
-## the Colosseum will use it in a later update.
+## Strength comes from barracks and defense from watchtowers, in every
+## city. Both are only numbers for now: the Colosseum will use strength and
+## invaders will test defense in later updates.
 func _update_strength() -> void:
+	var new_strength := _sum_stat("strength")
+	if new_strength != strength:
+		strength = new_strength
+		strength_changed.emit(strength)
+	var new_defense := _sum_stat("defense")
+	if new_defense != defense:
+		defense = new_defense
+		defense_changed.emit(defense)
+
+
+func _sum_stat(stat: String) -> int:
 	var total := 0.0
 	for city_id in data.city_order:
 		for id in building_ids(city_id):
 			var t := type_def(city_id, id)
 			var lv := level(city_id, id)
-			if lv > 0 and t.has("strength_base"):
-				total += float(t["strength_base"]) * pow(float(t.get("strength_growth", 1)), lv - 1) * economy(city_id, "output")
-	var rounded := int(round(total))
-	if rounded != strength:
-		strength = rounded
-		strength_changed.emit(strength)
+			if lv > 0 and t.has(stat + "_base"):
+				total += float(t[stat + "_base"]) * pow(float(t.get(stat + "_growth", 1)), lv - 1) * economy(city_id, "output")
+	return int(round(total))
+
+
+## One city's share of defense, for its building sheet.
+func city_defense(city_id: String) -> int:
+	var total := 0.0
+	for id in building_ids(city_id):
+		var t := type_def(city_id, id)
+		var lv := level(city_id, id)
+		if lv > 0 and t.has("defense_base"):
+			total += float(t["defense_base"]) * pow(float(t.get("defense_growth", 1)), lv - 1) * economy(city_id, "output")
+	return int(round(total))
 
 
 func _unlock_next_city(city_id: String) -> void:
@@ -798,6 +820,7 @@ func new_game() -> void:
 	builders_total = int(data.game.get("starting_builders", 2))
 	upgrades.clear()
 	strength = 0
+	defense = 0
 	purchases.clear()
 	cities.clear()
 	for city_id in data.city_order:
@@ -821,6 +844,7 @@ func to_save() -> Dictionary:
 		"cities": cities.duplicate(true),
 		"upgrades": upgrades.duplicate(true),
 		"strength": strength,
+		"defense": defense,
 		"purchases": purchases.duplicate(true),
 		"active_city": active_city,
 	}

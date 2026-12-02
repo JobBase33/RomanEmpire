@@ -33,6 +33,13 @@
       {"id": "barracks_2", "grid": [-2.0, -2.0], "start_level": 0},
       {"id": "barracks_3", "grid": [-4.5, 0.5], "start_level": 0}
     ] },
+    { "id": "towers", "type": "tower", "members": [
+      {"id": "tower_1", "grid": [6.7, 6.7], "start_level": 0, "outside": true},
+      {"id": "tower_2", "grid": [-5.7, 6.7], "start_level": 0, "outside": true},
+      {"id": "tower_3", "grid": [6.7, -5.7], "start_level": 0, "outside": true},
+      {"id": "tower_4", "grid": [-5.7, -5.7], "start_level": 0, "outside": true},
+      {"id": "tower_5", "grid": [2.1, 6.7], "start_level": 0, "outside": true}
+    ] },
     {"id": "roads", "type": "roads", "start_level": 0}
   ],
   "reserved": [{"id": "colosseum", "note": "Locked until a future update. Not shown in the game yet."}],

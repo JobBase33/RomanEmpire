@@ -77,6 +77,7 @@ func _ready() -> void:
 	GameState.resource_changed.connect(func(_id, _amount): _refresh())
 	GameState.builders_changed.connect(func(_free, _total): _refresh())
 	GameState.strength_changed.connect(func(_amount): _refresh())
+	GameState.defense_changed.connect(func(_amount): _refresh())
 	GameState.pending_changed.connect(_on_pending_changed)
 	GameState.ticked.connect(_on_ticked)
 	hide()
@@ -127,6 +128,9 @@ func _refresh() -> void:
 		_stats.text = "Reach level %d to unlock the next city." % gs.max_level()
 	elif type.has("strength_base"):
 		_stats.text = "Trains soldiers. Total strength: %s\nStrength will matter when the Colosseum opens." % Fmt.num(gs.strength)
+	elif type.has("defense_base"):
+		_stats.text = "Guards the city. Defense here: %s (all cities: %s)\nDefense will matter when invaders arrive." % [
+			Fmt.num(gs.city_defense(city_id)), Fmt.num(gs.defense)]
 	elif type.has("villagers_per_level"):
 		var per_slot := int(gs.data.hires.get("extra_slots", {}).get("housing_levels_per_slot", 0))
 		_stats.text = "Homes bring more villagers to the city (%d now)." % gs.villager_cap(city_id)

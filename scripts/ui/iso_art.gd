@@ -219,6 +219,34 @@ static func building(ci: CanvasItem, look: Dictionary, stage: int, tiles: float)
 				tent(ci, at, 0.25, accent if i % 2 == 0 else Color("#d8c690"))
 				i += 1
 			prop(ci, "banner", p(0.55, 0.45))
+		"tower":
+			# Wooden lookout first, then stone, then a ballista on top.
+			var stone := stage >= 2
+			var body := wall if stone else WOOD
+			var h := 46.0 + 16.0 * stage
+			var half := 0.2 + 0.03 * stage
+			if stone:
+				box(ci, zero, half + 0.05, half + 0.05, 0, 10, body.darkened(0.15), body)
+			box(ci, zero, half, half, 0, h, body)
+			var slit := p(0, half, h * 0.55)
+			ci.draw_rect(Rect2(slit.x - 3, slit.y - 14, 6, 14), INK)
+			box(ci, zero, half + 0.07, half + 0.07, h, 9, body.lightened(0.08), body.lightened(0.2))
+			if stone:
+				for corner: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+					box(ci, corner * (half + 0.03), 0.045, 0.045, h + 9, 9, body, body.lightened(0.2))
+			else:
+				gable(ci, zero, half + 0.1, half + 0.1, h + 22, 16, roof, WOOD)
+				for corner: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+					var post := p(corner.x * (half + 0.05), corner.y * (half + 0.05), h + 9)
+					ci.draw_line(post, post + Vector2(0, -15), INK, 3.0)
+			if stage >= 3:   # ballista
+				var top := p(0, 0, h + 18)
+				ci.draw_line(top + Vector2(-20, -4), top + Vector2(20, -12), INK, 6.0)
+				ci.draw_line(top + Vector2(-20, -4), top + Vector2(20, -12), WOOD, 3.0)
+				ci.draw_arc(top + Vector2(12, -10), 15.0, -2.2, 0.9, 10, INK, 3.5)
+				ci.draw_line(top, top + Vector2(0, 10), WOOD, 5.0)
+			if stage >= 1:
+				prop(ci, "banner", p(0, 0, h + (18 if stone else 38)) + Vector2(-half * A - 4, 0))
 		_:
 			box(ci, zero, 0.5 * k, 0.4 * k, 0, 30, wall, roof)
 

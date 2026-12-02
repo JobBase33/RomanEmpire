@@ -102,6 +102,8 @@ func _make_row(item: Dictionary) -> Control:
 		lines[0] += "  -  more villagers and worker slots"
 	elif type.has("strength_base"):
 		lines[0] += "  -  adds strength"
+	elif type.has("defense_base"):
+		lines[0] += "  -  adds defense"
 	if locked:
 		var lock: Dictionary = item["lock"]
 		if lock.has("previous"):

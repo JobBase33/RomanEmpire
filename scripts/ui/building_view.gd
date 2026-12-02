@@ -115,7 +115,10 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(-w / 2.0, foot.y / 2.0 - h, w, h), false)
 	else:
 		# No image yet: draw a stand-in shape for this look milestone.
-		var stage := milestones.find(ArtLoader.milestone(level, milestones))
+		var stage := -1
+		for m in milestones:
+			if level >= int(m):
+				stage += 1
 		IsoArt.building(self, type.get("look", {}), maxi(stage, 0), (_size.x + _size.y) / 2.0)
 
 	_pill("Lv %d" % level, Vector2(0, foot.y * 0.5 + 6), OUTLINE, Color.WHITE, 15)

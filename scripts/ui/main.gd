@@ -156,8 +156,8 @@ func _open_settings() -> void:
 	for city_id in GameState.data.city_order:
 		if GameState.is_city_unlocked(city_id):
 			open_cities += 1
-	_settings_info.text = "Cities open: %d of %d\nStrength: %s\nThe game saves by itself every %d seconds and when you leave the app." % [
-		open_cities, GameState.data.city_order.size(), Fmt.num(GameState.strength),
+	_settings_info.text = "Cities open: %d of %d\nStrength: %s\nDefense: %s\nThe game saves by itself every %d seconds and when you leave the app." % [
+		open_cities, GameState.data.city_order.size(), Fmt.num(GameState.strength), Fmt.num(GameState.defense),
 		int(GameState.data.game.get("autosave_seconds", 30))]
 	_reset_button.text = "Start over"
 	_reset_button.set_meta("armed", false)
