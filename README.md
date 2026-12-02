@@ -29,7 +29,7 @@ About 200 checks of the game math. They read expected numbers from `data/`, so t
 | `data/hires.json` | Hire slot levels, hire costs, output bonus |
 | `data/gating.json` | What each city center level requires |
 | `data/unlocks.json` | Which center level opens each building type, the collect-all button, and the next building in a group |
-| `data/cities/village.json` | The village layout: buildings, grid positions, art set |
+| `data/cities/village.json` | The village layout: buildings, their fixed grid positions (hidden until bought from the Build menu), art set |
 | `scripts/game_state.gd` | All game state and math. The screen only reads from it |
 | `scripts/game_data.gd` | Loads and checks the data files |
 | `scripts/save_store.gd` | The save file, its backup, and version migration |

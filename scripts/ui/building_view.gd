@@ -81,6 +81,11 @@ func hit_rect() -> Rect2:
 	return _box_rect().grow(10.0)
 
 
+## A building that has not been bought yet is not drawn and cannot be tapped.
+func is_on_map() -> bool:
+	return GameState.level(city_id, building_id) > 0 or GameState.is_upgrading(city_id, building_id)
+
+
 func _draw() -> void:
 	var type: Dictionary = GameState.type_def(city_id, building_id)
 	var level: int = GameState.level(city_id, building_id)
@@ -90,7 +95,8 @@ func _draw() -> void:
 		Vector2(0, -foot.y / 2), Vector2(foot.x / 2, 0), Vector2(0, foot.y / 2), Vector2(-foot.x / 2, 0)])
 
 	if level <= 0:
-		_draw_plot(type, color, diamond)
+		if GameState.is_upgrading(city_id, building_id):
+			_draw_construction(type, color, diamond)
 		return
 
 	draw_colored_polygon(diamond, Color(0, 0, 0, 0.12))
@@ -123,27 +129,17 @@ func _draw() -> void:
 			_pill("+%s" % Fmt.num(_pending), at, Color(res.get("color", "#ffffff")), OUTLINE, 17)
 
 
-func _draw_plot(type: Dictionary, color: Color, diamond: PackedVector2Array) -> void:
-	var lock: Dictionary = GameState.lock_info(city_id, building_id)
-	var open := lock.is_empty()
-	var building := GameState.is_upgrading(city_id, building_id)
-	draw_colored_polygon(diamond, Color(color, 0.45) if open else Color(0, 0, 0, 0.10))
-	var closed := diamond.duplicate()
-	closed.append(diamond[0])
-	draw_polyline(closed, Color(OUTLINE, 0.8 if open else 0.3), 3.0)
-	# A plot far down a group's queue stays a blank outline to keep the city readable.
-	if lock.has("previous") and GameState.level(city_id, lock["previous"]) <= 0:
-		return
-	var text_color := Color.WHITE if open else Color(1, 1, 1, 0.75)
-	_text_centered(type.get("name", building_id), Vector2(0, -9), _foot().x, 15, text_color)
-	var note := "Tap to build"
-	if building:
-		note = "Building " + Fmt.duration(GameState.upgrade_seconds_left(city_id, building_id))
-	elif lock.has("center_level"):
-		note = "Center Lv %d" % lock["center_level"]
-	elif lock.has("previous"):
-		note = "%s Lv %d" % [GameState.building_name(city_id, lock["previous"]), lock["level"]]
-	_text_centered(note, Vector2(0, 10), _foot().x, 13, text_color)
+## A building that has been bought and is still going up.
+func _draw_construction(type: Dictionary, color: Color, diamond: PackedVector2Array) -> void:
+	draw_colored_polygon(diamond, Color(0, 0, 0, 0.12))
+	var box := _box_rect()
+	draw_rect(box, Color(color, 0.35))
+	draw_rect(box, OUTLINE, false, 3.0)
+	draw_line(box.position, box.end, Color(OUTLINE, 0.6), 3.0)
+	draw_line(Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y), Color(OUTLINE, 0.6), 3.0)
+	_text_centered(type.get("name", building_id), Vector2(0, box.get_center().y + 4), box.size.x - 14, 19, Color.WHITE)
+	var left: float = GameState.upgrade_seconds_left(city_id, building_id)
+	_pill("Building " + Fmt.duration(left), Vector2(0, box.position.y - 20), Color("#e07a1f"), Color.WHITE, 17)
 
 
 func _text_centered(text: String, center: Vector2, width: float, font_size: int, color: Color) -> void:

@@ -4,12 +4,15 @@ extends Control
 
 const CityView = preload("res://scripts/ui/city_view.gd")
 const BuildingSheet = preload("res://scripts/ui/building_sheet.gd")
+const BuildMenu = preload("res://scripts/ui/build_menu.gd")
 const Fmt = preload("res://scripts/ui/fmt.gd")
 
 const FLOAT_POOL_SIZE := 12
 
 var _city := CityView.new()
 var _sheet := BuildingSheet.new()
+var _build_menu := BuildMenu.new()
+var _build_button := Button.new()
 var _resource_labels: Dictionary = {}
 var _builders := Label.new()
 var _tabs := HBoxContainer.new()
@@ -45,9 +48,22 @@ func _ready() -> void:
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 
+	_build_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_build_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_build_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_button.custom_minimum_size = Vector2(210, 96)
+	_build_button.position -= Vector2(24, 40)
+	_build_button.add_theme_font_size_override("font_size", 30)
+	_build_button.pressed.connect(_on_build_pressed)
+	add_child(_build_button)
+
 	_sheet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_sheet)
+
+	_build_menu.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_build_menu.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_build_menu)
 
 	_float_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_float_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,11 +79,11 @@ func _ready() -> void:
 		_float_pool.append(label)
 
 	_city.building_tapped.connect(_on_building_tapped)
-	_city.ground_tapped.connect(_sheet.close)
+	_city.ground_tapped.connect(_close_sheets)
 	GameState.resource_changed.connect(_on_resource_changed)
 	GameState.builders_changed.connect(_on_builders_changed)
 	GameState.upgrade_finished.connect(_on_upgrade_finished)
-	GameState.building_changed.connect(func(_c, _id): _refresh_collect_all())
+	GameState.building_changed.connect(func(_c, _id): _refresh_collect_all(); _refresh_build_button())
 	GameState.city_unlocked.connect(func(_c): _rebuild_tabs())
 	GameState.active_city_changed.connect(_show_city)
 	GameState.game_loaded.connect(_show_everything)
@@ -83,10 +99,28 @@ func _show_everything() -> void:
 
 
 func _show_city(city_id: String) -> void:
-	_sheet.close()
+	_close_sheets()
 	_city.show_city(city_id)
 	_rebuild_tabs()
 	_refresh_collect_all()
+	_refresh_build_button()
+
+
+func _close_sheets() -> void:
+	_sheet.close()
+	_build_menu.close()
+
+
+func _on_build_pressed() -> void:
+	_sheet.close()
+	_build_menu.open(GameState.active_city)
+
+
+## The button shows how many buildings are ready to buy, since nothing on
+## the map hints at them.
+func _refresh_build_button() -> void:
+	var count: int = GameState.build_menu_open_count(GameState.active_city)
+	_build_button.text = "Build (%d)" % count if count > 0 else "Build"
 
 
 # ---------------------------------------------------------------- layout
@@ -203,6 +237,7 @@ func _on_building_tapped(building_id: String, screen_pos: Vector2) -> void:
 	var amount: int = GameState.collect(city, site)
 	if amount > 0:
 		_float_gain(GameState.produced_resource(city, site), amount, screen_pos)
+	_build_menu.close()
 	_sheet.open(city, building_id)
 
 

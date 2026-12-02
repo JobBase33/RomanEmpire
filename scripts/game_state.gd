@@ -516,6 +516,41 @@ func _unlock_next_city(city_id: String) -> void:
 		city_unlocked.emit(next_id)
 
 
+# ---------------------------------------------------------------- build menu
+
+## What the build menu lists for a city: for each site, the next building
+## that has not been bought yet. Buildings appear at fixed spots from the
+## city layout file; the player buys them here and never sees empty plots.
+## Returns [{ building, type, name, produces, lock, reason, cost }] where
+## `lock` is lock_info() and `reason` is upgrade_block_reason().
+func build_menu(city_id: String) -> Array:
+	var out := []
+	for site_id in site_ids(city_id):
+		for id in site_members(city_id, site_id):
+			if level(city_id, id) > 0 or is_upgrading(city_id, id):
+				continue
+			out.append({
+				"building": id,
+				"type": type_id(city_id, id),
+				"name": building_name(city_id, id),
+				"produces": produced_resource(city_id, site_id),
+				"lock": lock_info(city_id, id),
+				"reason": upgrade_block_reason(city_id, id),
+				"cost": upgrade_cost(city_id, id),
+			})
+			break
+	return out
+
+
+## How many buildings can be bought right now, resources permitting or not.
+func build_menu_open_count(city_id: String) -> int:
+	var count := 0
+	for item in build_menu(city_id):
+		if item["lock"].is_empty():
+			count += 1
+	return count
+
+
 # ---------------------------------------------------------------- hires
 
 func hire_slots_total() -> int:

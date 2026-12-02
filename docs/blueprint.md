@@ -99,3 +99,5 @@ Colosseum fights, the four later provinces and other civilizations, daily quests
 5. The forge is the only processing building. When tapped, it converts the stored iron into tools.
 6. A new game starts with: city center level 1, one farm, one market, and the starting resource pile from item 1.
 7. Orientation: portrait.
+8. Buying buildings: new buildings are bought from a Build menu, not by tapping plots. Empty plots are never shown. Positions are still fixed per city in the layout file; a bought building appears at its spot (this refines "No free building placement" in section 1, it does not replace it).
+9. Direction: the city should end up full of buildings and feel lively. Keep this in mind for layouts (dense, few gaps), villagers and decoration in later phases.

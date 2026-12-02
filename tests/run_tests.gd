@@ -24,7 +24,7 @@ func _init() -> void:
 	if failures == 0:
 		for t in ["production", "collect", "upgrade", "builders", "gating", "unlock_plot",
 				"offline_upgrade", "hires", "save_roundtrip", "clock_backward", "signals",
-				"all_levels_within_limits", "bad_save", "groups", "collect_all", "honest_playthrough"]:
+				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "honest_playthrough"]:
 			_clean()
 			call("test_" + t)
 	_clean()
@@ -429,3 +429,30 @@ func test_honest_playthrough() -> void:
 			gs.start_upgrade(C, id)
 	check(gs.center_level(C) == gs.max_level(), "a new game can reach city center level %d without getting stuck (reached %d)" % [gs.max_level(), gs.center_level(C)])
 	print("    checking in every 5 minutes around the clock, the village takes %.1f days" % ((time[0] - start) / 86400.0))
+
+
+func test_build_menu() -> void:
+	print("build menu")
+	var gs := fresh()
+	rich(gs)
+	var by_id := func(menu: Array) -> Dictionary:
+		var d := {}
+		for item in menu:
+			d[item["building"]] = item
+		return d
+	var menu: Dictionary = by_id.call(gs.build_menu(C))
+	check(not menu.has("farm") and not menu.has("market_1") and not menu.has("center"), "bought buildings are not on the menu")
+	check(menu.has("lumber") and menu["lumber"]["lock"].has("center_level"), "a building the center has not opened is listed as locked")
+	check(menu.has("market_2") and not menu.has("market_3"), "a group offers only its next building")
+	check(gs.build_menu_open_count(C) == 0, "nothing can be bought at the very start")
+	force(gs, "center", int(data.unlocks["building_unlock_center_level"]["lumber_camp"]))
+	menu = by_id.call(gs.build_menu(C))
+	check(menu["lumber"]["lock"].is_empty() and menu["lumber"]["reason"] == "", "it can be bought once the center opens it")
+	check(menu["lumber"]["cost"]["target"] == 1 and menu["lumber"]["cost"]["coins"] > 0, "the menu carries the price")
+	check(gs.build_menu_open_count(C) == 1, "the count of buyable buildings follows")
+	gs.start_upgrade(C, "lumber")
+	check(not by_id.call(gs.build_menu(C)).has("lumber"), "a building under construction leaves the menu")
+	level_to(gs, "market_1", int(data.unlocks["group_next_member_level"]))
+	level_to(gs, "market_2", 1)
+	menu = by_id.call(gs.build_menu(C))
+	check(menu.has("market_3") and not menu.has("market_2"), "after buying one, the group offers the next")

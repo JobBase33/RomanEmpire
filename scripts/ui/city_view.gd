@@ -169,7 +169,7 @@ func _tap(screen_pos: Vector2) -> void:
 	# Front-most first: the building lowest on screen is drawn on top.
 	var best: Node2D = null
 	for v in _views:
-		if (v.hit_rect() as Rect2).has_point(p - v.position) and (best == null or v.position.y > best.position.y):
+		if v.is_on_map() and (v.hit_rect() as Rect2).has_point(p - v.position) and (best == null or v.position.y > best.position.y):
 			best = v
 	if best != null:
 		building_tapped.emit(best.building_id, screen_pos + global_position)
