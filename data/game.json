@@ -31,6 +31,7 @@
     "max_on_screen": 40,
     "base_cap": 3,
     "cap_per_hire": 0.25,
-    "kinds": 5
+    "kinds": 5,
+    "soldiers_per_barracks": 2
   }
 }

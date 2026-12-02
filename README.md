@@ -44,12 +44,13 @@ Drop files at `art/<art set>/<building type id>_L<NN>.png`, for example `art/vil
 NN is `01`, `04`, `07` or `10`: levels 1-3 use L01, 4-6 use L04, 7-9 use L07, level 10 uses L10.
 Art sets are `village`, `capua`, `ostia` and `rome`.
 Type ids are the keys in `data/building_types.json`: `city_center`, `farm`, `market`, `lumber_camp`, `quarry`, `iron_mine`, `forge`, `housing`, `barracks`. Roads have no image; they are drawn as streets.
-A missing file shows a colored box with the building name.
+A missing file shows a stand-in drawn with shapes (a columned hall, a striped stall, tents and so on). Which stand-in a type uses is its `look` in `data/building_types.json`.
 Images are scaled to the width of the building's footprint and stand on its bottom corner.
 
 Optional extras, each with a drawn placeholder when missing:
 
-- Scenery: `art/<art set>/scenery_tree.png`, `scenery_bush.png`, `scenery_rock.png`
+- Scenery outside the walls: `art/<art set>/scenery_tree.png`, `scenery_pine.png`, `scenery_bush.png`, `scenery_rock.png`
+- Decorations inside the city: `art/<art set>/decor_cypress.png`, `decor_statue.png`, `decor_eagle.png`, `decor_brazier.png`, `decor_banner.png`, `decor_tent.png`, `decor_barrel.png`
 - Villagers: `art/villagers/villager_01.png` to `villager_05.png` (the count is `villagers.kinds` in `data/game.json`), drawn facing right
 
 ## Save file

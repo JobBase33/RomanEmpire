@@ -23,7 +23,8 @@ func _ready() -> void:
 
 ## Shows `count` villagers walking between `spots`. Cheap to call again
 ## with the same numbers.
-func populate(spots: Array, count: int, kinds: int) -> void:
+## The first `soldiers` of them are drawn as soldiers.
+func populate(spots: Array, count: int, kinds: int, soldiers: int) -> void:
 	_spots = spots
 	if _spots.is_empty():
 		count = 0
@@ -37,6 +38,11 @@ func populate(spots: Array, count: int, kinds: int) -> void:
 		_pool.append(figure)
 	for i in _pool.size():
 		var figure: Figure = _pool[i]
+		# Soldiers are spread through the crowd, not bunched at the front.
+		var soldier := soldiers > 0 and i % 3 == 0 and i / 3 < soldiers
+		if soldier != figure.soldier:
+			figure.soldier = soldier
+			figure.queue_redraw()
 		if i < count and not figure.visible:
 			figure.position = _random_spot()
 			figure.show()
@@ -73,6 +79,7 @@ class Figure extends Node2D:
 	var color := Color.WHITE
 	var texture: Texture2D = null
 	var facing_left := false
+	var soldier := false
 	var tween: Tween = null
 
 	func _draw() -> void:
@@ -83,8 +90,14 @@ class Figure extends Node2D:
 			draw_texture_rect(texture, Rect2(-w / 2.0, -h, w, h), false)
 			return
 		var outline := Color("#2b2118")
+		var side := -1.0 if facing_left else 1.0
 		draw_circle(Vector2(0, 0), 7.0, Color(0, 0, 0, 0.15))             # shadow
 		draw_rect(Rect2(-6, -20, 12, 18), outline)                         # body
-		draw_rect(Rect2(-4, -18, 8, 14), color)
+		draw_rect(Rect2(-4, -18, 8, 14), Color("#b9bcc2") if soldier else color)
 		draw_circle(Vector2(0, -25), 7.0, outline)                         # head
 		draw_circle(Vector2(0, -25), 5.0, Color("#f1c9a5"))
+		if soldier:
+			draw_rect(Rect2(-6, -31, 12, 5), Color("#9aa0a8"))             # helmet
+			draw_rect(Rect2(-2, -36, 4, 6), Color("#d62828"))              # crest
+			draw_rect(Rect2(side * 5 - 4, -19, 8, 13), outline)            # shield
+			draw_rect(Rect2(side * 5 - 3, -18, 6, 11), Color("#c1272d"))

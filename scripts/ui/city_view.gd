@@ -9,6 +9,8 @@ signal ground_tapped
 const BuildingView = preload("res://scripts/ui/building_view.gd")
 const Villagers = preload("res://scripts/ui/villagers.gd")
 const ArtLoader = preload("res://scripts/art_loader.gd")
+const IsoArt = preload("res://scripts/ui/iso_art.gd")
+const Prop = preload("res://scripts/ui/prop.gd")
 
 const TAP_SLOP := 14.0
 const ZOOM_MIN := 0.35
@@ -20,6 +22,8 @@ var _world := Node2D.new()
 var _ground := Node2D.new()
 var _villagers := Villagers.new()
 var _views: Array = []
+var _props: Array = []
+var _center_level := -1
 var _touches: Dictionary = {}   # finger index -> position
 var _moved := 0.0
 var _bounds := Rect2()
@@ -59,9 +63,23 @@ func show_city(city: String) -> void:
 		_views.append(view)
 		var r := Rect2(view.position - Vector2(95, 110), Vector2(190, 190))
 		_bounds = r if _views.size() == 1 else _bounds.merge(r)
+	for prop in _props:
+		prop.queue_free()
+	_props.clear()
+	var layout: Dictionary = GameState.data.cities[city]
+	for item in layout.get("decor", []):
+		var prop := Prop.new()
+		prop.kind = item.get("kind", "")
+		prop.art_set = layout.get("art_set", city)
+		prop.center_level = int(item.get("center_level", 0))
+		prop.position = _iso(item["grid"][0], item["grid"][1], BuildingView.TILE_W, BuildingView.TILE_H)
+		prop.hide()
+		_world.add_child(prop)
+		_props.append(prop)
 	_road_level = -1
 	_built_count = -1
-	_villagers.populate([], 0, 1)
+	_center_level = -1
+	_villagers.populate([], 0, 1, 0)
 	_refresh_city_look()
 	_ground.queue_redraw()
 	_fit.call_deferred()
@@ -72,19 +90,28 @@ func _on_building_changed(city: String, _id: String) -> void:
 		_refresh_city_look()
 
 
-## Streets and villagers depend on what has been built. Redone only when
-## the road level or the number of buildings on the map actually changes.
+## Streets, decorations and villagers depend on what has been built.
+## Redone only when the road level, the center level or the number of
+## buildings on the map actually changes.
 func _refresh_city_look() -> void:
 	var road_level := 0
+	var barracks := 0
 	for id in GameState.building_ids(city_id):
 		if GameState.is_district(city_id, id):
 			road_level = maxi(road_level, GameState.level(city_id, id))
+		elif GameState.type_def(city_id, id).has("strength_base") and GameState.level(city_id, id) > 0:
+			barracks += 1
+	var center_level: int = GameState.center_level(city_id)
 	var spots := _walk_spots()
-	if road_level != _road_level or spots.size() != _built_count:
+	if road_level != _road_level or spots.size() != _built_count or center_level != _center_level:
 		_road_level = road_level
 		_built_count = spots.size()
+		_center_level = center_level
 		_ground.queue_redraw()
-	_villagers.populate(spots, GameState.villager_cap(city_id), int(GameState.data.game.get("villagers", {}).get("kinds", 5)))
+		for prop in _props:
+			prop.visible = center_level >= prop.center_level
+	var v: Dictionary = GameState.data.game.get("villagers", {})
+	_villagers.populate(spots, GameState.villager_cap(city_id), int(v.get("kinds", 5)), barracks * int(v.get("soldiers_per_barracks", 0)))
 
 
 ## Places villagers walk between: the front of every building on the map.
@@ -103,12 +130,12 @@ func _fit() -> void:
 	for v in _views:
 		if v.is_on_map():
 			var hit: Rect2 = v.hit_rect()
-			var r := Rect2(hit.position + v.position, hit.size).grow(45.0)
+			var r := Rect2(hit.position + v.position, hit.size).grow_individual(90.0, 110.0, 90.0, 70.0)
 			built = r if not any else built.merge(r)
 			any = true
 	if not any:
 		return
-	var zoom := clampf(minf(size.x / built.size.x, size.y * 0.55 / built.size.y), ZOOM_MIN, 1.3)
+	var zoom := clampf(minf(size.x / built.size.x, size.y * 0.55 / built.size.y), ZOOM_MIN, 1.0)
 	_world.scale = Vector2(zoom, zoom)
 	_world.position = Vector2(size.x / 2.0, size.y * 0.45) - built.get_center() * zoom
 	_clamp_pan()
@@ -119,14 +146,67 @@ func _fit() -> void:
 func _draw_ground() -> void:
 	var tw: float = BuildingView.TILE_W
 	var th: float = BuildingView.TILE_H
+	var layout: Dictionary = GameState.data.cities[city_id]
 	_ground.draw_rect(Rect2(-20000, -20000, 40000, 40000), _ground_color)
-	# A faint tile grid so the isometric layout reads without any art.
-	var line := Color(0, 0, 0, 0.05)
-	for i in range(-30, 31):
-		_ground.draw_line(_iso(i, -30, tw, th), _iso(i, 30, tw, th), line, 2.0)
-		_ground.draw_line(_iso(-30, i, tw, th), _iso(30, i, tw, th), line, 2.0)
+	_draw_river(layout.get("river", {}), tw, th)
+	_draw_backdrop(layout, tw, th, false)
 	_draw_streets(tw, th)
 	_draw_scenery()
+	_draw_backdrop(layout, tw, th, true)
+
+
+## The river and its bridge. Always there: it is the lay of the land.
+func _draw_river(river: Dictionary, tw: float, th: float) -> void:
+	var points: Array = river.get("points", [])
+	if points.size() < 2:
+		return
+	var line := PackedVector2Array()
+	for q in points:
+		line.append(_iso(q[0], q[1], tw, th))
+	var width := float(river.get("width", 1.5)) * tw * 0.6
+	_ground.draw_polyline(line, Color("#2a6fb0"), width + 10.0)
+	_ground.draw_polyline(line, Color("#3d9be0"), width)
+	_ground.draw_polyline(line, Color("#7cc4f2"), width * 0.25)
+	if river.has("bridge_v"):
+		var v := float(river["bridge_v"])
+		var u := float(points[0][0])
+		var a := _iso(u - 1.7, v, tw, th)
+		var b := _iso(u + 1.7, v, tw, th)
+		_ground.draw_line(a, b, IsoArt.INK, 34.0)
+		_ground.draw_line(a, b, IsoArt.STONE, 28.0)
+		_ground.draw_arc(a.lerp(b, 0.5) + Vector2(0, 16), 22.0, PI, TAU, 10, IsoArt.INK, 3.0)
+
+
+## The city wall and the aqueduct, which arrive at the city center levels
+## given in the layout file. The far sides are drawn before the streets and
+## trees, the near sides after, so they overlap the right way.
+func _draw_backdrop(layout: Dictionary, tw: float, th: float, near: bool) -> void:
+	var level: int = GameState.center_level(city_id)
+	var wall: Dictionary = layout.get("wall", {})
+	if not wall.is_empty() and level >= int(wall.get("center_level", 0)):
+		var lo: Array = wall["min"]
+		var hi: Array = wall["max"]
+		var n := _iso(lo[0], lo[1], tw, th)
+		var e := _iso(hi[0], lo[1], tw, th)
+		var s := _iso(hi[0], hi[1], tw, th)
+		var w := _iso(lo[0], hi[1], tw, th)
+		if near:
+			# Gates: the wall stops short where the main streets leave the city.
+			for side in [[w, s], [s, e]]:
+				var mid: Vector2 = side[0].lerp(side[1], 0.5)
+				IsoArt.wall_run(_ground, side[0], side[0].lerp(mid, 0.86))
+				IsoArt.wall_run(_ground, mid.lerp(side[1], 0.14), side[1])
+				IsoArt.tower(_ground, side[0].lerp(mid, 0.86))
+				IsoArt.tower(_ground, mid.lerp(side[1], 0.14))
+			for corner in [w, e, s]:
+				IsoArt.tower(_ground, corner)
+		else:
+			IsoArt.wall_run(_ground, w, n)
+			IsoArt.wall_run(_ground, n, e)
+			IsoArt.tower(_ground, n)
+	var aq: Dictionary = layout.get("aqueduct", {})
+	if not near and not aq.is_empty() and level >= int(aq.get("center_level", 0)):
+		IsoArt.aqueduct(_ground, _iso(aq["to"][0], aq["to"][1], tw, th), _iso(aq["from"][0], aq["from"][1], tw, th))
 
 
 func _iso(gx: float, gy: float, tw: float, th: float) -> Vector2:
@@ -136,8 +216,6 @@ func _iso(gx: float, gy: float, tw: float, th: float) -> Vector2:
 ## Streets run between the building blocks once roads are bought, and get
 ## wider as roads are upgraded. They reach as far as the city has grown.
 func _draw_streets(tw: float, th: float) -> void:
-	if _road_level <= 0:
-		return
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for v in _views:
@@ -161,9 +239,10 @@ func _draw_streets(tw: float, th: float) -> void:
 	for id in GameState.building_ids(city_id):
 		if GameState.is_district(city_id, id):
 			road_type = GameState.type_def(city_id, id)
-	var color := Color(road_type.get("color", "#c9b28a"))
-	var width := 10.0 + 1.6 * _road_level
-	for pass_color in [[color.darkened(0.35), width + 6.0], [color, width]]:
+	# Dirt tracks until roads are bought, then paving that widens with each level.
+	var color := Color(road_type.get("color", "#c9c3b4")) if _road_level > 0 else Color("#b99a66")
+	var width := 22.0 + 2.2 * _road_level if _road_level > 0 else 14.0
+	for pass_color in [[color.darkened(0.3), width + 7.0], [color, width]]:
 		var x := x0
 		while x <= x1 + 0.01:
 			_ground.draw_line(_iso(x, y0, tw, th), _iso(x, y1, tw, th), pass_color[0], pass_color[1])
@@ -172,6 +251,24 @@ func _draw_streets(tw: float, th: float) -> void:
 		while y <= y1 + 0.01:
 			_ground.draw_line(_iso(x0, y, tw, th), _iso(x1, y, tw, th), pass_color[0], pass_color[1])
 			y += step
+	if _road_level > 0:   # paving joints
+		var joint := color.darkened(0.18)
+		var gx := x0
+		while gx <= x1 + 0.01:
+			var gy := y0 + 0.25
+			while gy < y1:
+				var m := _iso(gx, gy, tw, th)
+				_ground.draw_line(m + Vector2(-width * 0.3, -width * 0.15), m + Vector2(width * 0.3, width * 0.15), joint, 2.0)
+				gy += 0.5
+			gx += step
+		var hy := y0
+		while hy <= y1 + 0.01:
+			var hx := x0 + 0.25
+			while hx < x1:
+				var m := _iso(hx, hy, tw, th)
+				_ground.draw_line(m + Vector2(-width * 0.3, width * 0.15), m + Vector2(width * 0.3, -width * 0.15), joint, 2.0)
+				hx += 0.5
+			hy += step
 
 
 ## Trees, bushes and rocks from the layout file. Art is optional:
@@ -190,18 +287,7 @@ func _draw_scenery() -> void:
 			var h := w * tex.get_height() / float(tex.get_width())
 			_ground.draw_texture_rect(tex, Rect2(p.x - w / 2.0, p.y - h, w, h), false)
 			continue
-		match kind:
-			"tree":
-				_ground.draw_rect(Rect2(p.x - 4, p.y - 22, 8, 22), Color("#6b4a2b"))
-				_ground.draw_circle(p + Vector2(0, -34), 20.0, Color("#2f6b34"))
-				_ground.draw_circle(p + Vector2(-5, -39), 12.0, Color("#3f8a45"))
-			"bush":
-				_ground.draw_circle(p + Vector2(0, -8), 12.0, Color("#3f8a45"))
-				_ground.draw_circle(p + Vector2(9, -5), 9.0, Color("#4f9d52"))
-			_:
-				_ground.draw_colored_polygon(PackedVector2Array([
-					p + Vector2(-13, 0), p + Vector2(-7, -13), p + Vector2(6, -15), p + Vector2(14, -2), p + Vector2(4, 4)]),
-					Color("#8d949b"))
+		IsoArt.prop(_ground, kind, p)
 
 
 # ---------------------------------------------------------------- input

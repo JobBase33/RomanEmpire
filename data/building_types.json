@@ -37,6 +37,12 @@
           "material_amount": 320
         }
       }
+    },
+    "look": {
+      "shape": "temple",
+      "wall": "#efe6d0",
+      "roof": "#c8402f",
+      "accent": "#c1272d"
     }
   },
   "farm": {
@@ -58,6 +64,11 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "field",
+      "wall": "#efe3c8",
+      "roof": "#d9742b"
     }
   },
   "market": {
@@ -79,6 +90,10 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "stall",
+      "accent": "#d62828"
     }
   },
   "lumber_camp": {
@@ -100,6 +115,11 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "lumber",
+      "wall": "#b98a5a",
+      "roof": "#7a4a28"
     }
   },
   "quarry": {
@@ -121,6 +141,9 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "quarry"
     }
   },
   "iron_mine": {
@@ -142,6 +165,10 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "mine",
+      "accent": "#5f7d95"
     }
   },
   "forge": {
@@ -167,6 +194,11 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "workshop",
+      "wall": "#b9b2a6",
+      "roof": "#8c3b2a"
     }
   },
   "housing": {
@@ -185,6 +217,11 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "house",
+      "wall": "#f1e2c4",
+      "roof": "#e0762f"
     }
   },
   "barracks": {
@@ -204,6 +241,11 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "look": {
+      "shape": "tents",
+      "roof": "#8c3b2a",
+      "accent": "#c1272d"
     }
   },
   "roads": {

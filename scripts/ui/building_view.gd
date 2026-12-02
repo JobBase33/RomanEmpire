@@ -4,6 +4,7 @@ extends Node2D
 
 const ArtLoader = preload("res://scripts/art_loader.gd")
 const Fmt = preload("res://scripts/ui/fmt.gd")
+const IsoArt = preload("res://scripts/ui/iso_art.gd")
 
 const TILE_W := 150.0
 const TILE_H := 75.0
@@ -69,21 +70,22 @@ func _foot() -> Vector2:
 	return Vector2(tiles * TILE_W / 2.0, tiles * TILE_H / 2.0)
 
 
+## The space the building takes on screen, used for labels and taps.
 func _box_rect() -> Rect2:
 	var foot := _foot()
-	var w := foot.x * 0.74
-	var h := w * 0.66
-	return Rect2(-w / 2.0, foot.y * 0.30 - h, w, h)
+	var w := foot.x * 0.62
+	var h := w * 0.62
+	return Rect2(-w / 2.0, foot.y * 0.22 - h, w, h)
 
 
 ## Tap area, in this node's own coordinates.
 func hit_rect() -> Rect2:
-	return _box_rect().grow(10.0)
+	return _box_rect().grow(12.0)
 
 
 ## How far below the building's middle its front edge is, for villagers.
 func front_offset() -> float:
-	return _foot().y * 0.30 + 26.0
+	return _foot().y * 0.5 + 22.0
 
 
 ## A building that has not been bought yet is not drawn and cannot be tapped.
@@ -96,30 +98,27 @@ func _draw() -> void:
 	var level: int = GameState.level(city_id, building_id)
 	var foot := _foot()
 	var color := Color(type.get("color", "#888888"))
-	var diamond := PackedVector2Array([
-		Vector2(0, -foot.y / 2), Vector2(foot.x / 2, 0), Vector2(0, foot.y / 2), Vector2(-foot.x / 2, 0)])
+	var diamond := PackedVector2Array()
 
 	if level <= 0:
 		if GameState.is_upgrading(city_id, building_id):
 			_draw_construction(type, color, diamond)
 		return
 
-	draw_colored_polygon(diamond, Color(0, 0, 0, 0.12))
 	var box := _box_rect()
 	var layout: Dictionary = GameState.data.cities[city_id]
-	var tex: Texture2D = ArtLoader.texture(layout.get("art_set", city_id), GameState.type_id(city_id, building_id),
-			level, GameState.data.game.get("art_milestones", [1]))
+	var milestones: Array = GameState.data.game.get("art_milestones", [1])
+	var tex: Texture2D = ArtLoader.texture(layout.get("art_set", city_id), GameState.type_id(city_id, building_id), level, milestones)
 	if tex != null:
 		var w := foot.x
 		var h := w * tex.get_height() / float(tex.get_width())
 		draw_texture_rect(tex, Rect2(-w / 2.0, foot.y / 2.0 - h, w, h), false)
 	else:
-		draw_rect(box, color)
-		draw_rect(Rect2(box.position, Vector2(box.size.x, box.size.y * 0.22)), color.lightened(0.25))
-		draw_rect(box, OUTLINE, false, 5.0)
-		_text_centered(type.get("name", building_id), Vector2(0, box.get_center().y + 4), box.size.x - 14, 19, Color.WHITE)
+		# No image yet: draw a stand-in shape for this look milestone.
+		var stage := milestones.find(ArtLoader.milestone(level, milestones))
+		IsoArt.building(self, type.get("look", {}), maxi(stage, 0), (_size.x + _size.y) / 2.0)
 
-	_pill("Lv %d" % level, Vector2(0, box.end.y + 16), OUTLINE, Color.WHITE, 17)
+	_pill("Lv %d" % level, Vector2(0, foot.y * 0.5 + 6), OUTLINE, Color.WHITE, 15)
 
 	if GameState.is_upgrading(city_id, building_id):
 		var left: float = GameState.upgrade_seconds_left(city_id, building_id)
@@ -140,16 +139,17 @@ func _draw() -> void:
 
 
 ## A building that has been bought and is still going up.
-func _draw_construction(type: Dictionary, color: Color, diamond: PackedVector2Array) -> void:
-	draw_colored_polygon(diamond, Color(0, 0, 0, 0.12))
-	var box := _box_rect()
-	draw_rect(box, Color(color, 0.35))
-	draw_rect(box, OUTLINE, false, 3.0)
-	draw_line(box.position, box.end, Color(OUTLINE, 0.6), 3.0)
-	draw_line(Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y), Color(OUTLINE, 0.6), 3.0)
-	_text_centered(type.get("name", building_id), Vector2(0, box.get_center().y + 4), box.size.x - 14, 19, Color.WHITE)
+func _draw_construction(type: Dictionary, _color: Color, _diamond: PackedVector2Array) -> void:
+	var half := 0.55 * (_size.x + _size.y) / 2.0
+	IsoArt.patch(self, Vector2.ZERO, half, half, Color("#b59a6d"))
+	for corner in [Vector2(-half, half), Vector2(half, half), Vector2(half, -half), Vector2(-half, -half)]:
+		var base := IsoArt.p(corner.x * 0.8, corner.y * 0.8)
+		draw_line(base, base + Vector2(0, -46), IsoArt.WOOD, 5.0)
+	draw_polyline(PackedVector2Array([IsoArt.p(-half * 0.8, half * 0.8, 46), IsoArt.p(half * 0.8, half * 0.8, 46),
+			IsoArt.p(half * 0.8, -half * 0.8, 46), IsoArt.p(-half * 0.8, -half * 0.8, 46), IsoArt.p(-half * 0.8, half * 0.8, 46)]), IsoArt.WOOD, 4.0)
+	_text_centered(type.get("name", building_id), Vector2(0, 4), _foot().x * 0.8, 17, Color.WHITE)
 	var left: float = GameState.upgrade_seconds_left(city_id, building_id)
-	_pill("Building " + Fmt.duration(left), Vector2(0, box.position.y - 20), Color("#e07a1f"), Color.WHITE, 17)
+	_pill("Building " + Fmt.duration(left), Vector2(0, -64), Color("#e07a1f"), Color.WHITE, 17)
 
 
 func _text_centered(text: String, center: Vector2, width: float, font_size: int, color: Color) -> void:
