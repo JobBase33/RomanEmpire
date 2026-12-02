@@ -85,6 +85,9 @@ func _validate() -> void:
 		var produces: Variant = t.get("produces")
 		if produces != null and not resources_by_id.has(produces):
 			errors.append("%s produces unknown resource \"%s\"" % [type_id, produces])
+		var consumes: Variant = t.get("consumes")
+		if consumes is Dictionary and not resources_by_id.has(consumes.get("resource")):
+			errors.append("%s consumes unknown resource \"%s\"" % [type_id, consumes.get("resource")])
 		var up: Dictionary = t.get("upgrade", {})
 		for key in ["material", "base_coins", "base_material", "cost_growth", "base_seconds", "time_growth"]:
 			if not up.has(key):
@@ -110,17 +113,22 @@ func _validate() -> void:
 				if seen.has(unit.get("id")):
 					errors.append("%s has two entries with id \"%s\"" % [city_id, unit.get("id")])
 				seen[unit.get("id")] = true
+			var district: bool = building_types.get(b.get("type"), {}).get("district", false)
 			for unit in (units if b.has("members") else [b]):
-				if not (unit.get("grid") is Array and unit["grid"].size() == 2):
+				if not district and not (unit.get("grid") is Array and unit["grid"].size() == 2):
 					errors.append("%s building \"%s\" needs a grid position [x, y]" % [city_id, unit.get("id")])
 		if centers != 1:
 			errors.append("%s needs exactly one city center, found %d" % [city_id, centers])
-		for level_key in gating.get(city_id, {}):
-			for type_id in gating[city_id][level_key]:
-				if not building_types.has(type_id):
-					errors.append("gating for %s level %s names unknown type \"%s\"" % [city_id, level_key, type_id])
 
-	for cost in hires.get("slot_costs", []):
+	for rules_id in gating:
+		if rules_id != "default" and not cities.has(rules_id):
+			errors.append("gating.json has rules for unknown city \"%s\"" % rules_id)
+		for level_key in gating[rules_id]:
+			for type_id in gating[rules_id][level_key]:
+				if not building_types.has(type_id):
+					errors.append("gating for %s level %s names unknown type \"%s\"" % [rules_id, level_key, type_id])
+
+	for cost in hires.get("slot_costs", []) + hires.get("extra_slots", {}).get("costs", []):
 		for res_id in cost:
 			if not resources_by_id.has(res_id):
 				errors.append("hires.json uses unknown resource \"%s\"" % res_id)

@@ -1,11 +1,41 @@
 {
-  "slot_unlock_levels": [2, 4, 6, 8, 10],
-  "slot_costs": [
-    { "coins": 100 },
-    { "coins": 400 },
-    { "coins": 1500 },
-    { "coins": 5000 },
-    { "coins": 15000 }
+  "slot_unlock_levels": [
+    2,
+    4,
+    6,
+    8,
+    10
   ],
+  "slot_costs": [
+    {
+      "coins": 100
+    },
+    {
+      "coins": 400
+    },
+    {
+      "coins": 1500
+    },
+    {
+      "coins": 5000
+    },
+    {
+      "coins": 15000
+    }
+  ],
+  "extra_slots": {
+    "housing_levels_per_slot": 8,
+    "costs": [
+      {
+        "coins": 25000
+      },
+      {
+        "coins": 40000
+      },
+      {
+        "coins": 60000
+      }
+    ]
+  },
   "output_bonus_per_hire": 0.2
 }

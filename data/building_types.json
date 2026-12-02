@@ -2,26 +2,50 @@
   "city_center": {
     "name": "City Center",
     "color": "#c8553d",
-    "size": [2, 2],
+    "size": [
+      2,
+      2
+    ],
     "is_city_center": true,
     "produces": null,
     "upgrade": {
       "material": "stone",
       "base_coins": 80,
-      "base_material": 30,
+      "base_material": 45,
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.5,
       "overrides": {
-        "2": { "material": "food", "material_amount": 40 },
-        "3": { "material": "wood", "material_amount": 60 }
+        "2": {
+          "material": "food",
+          "material_amount": 40
+        },
+        "3": {
+          "material": "wood",
+          "material_amount": 60
+        },
+        "8": {
+          "material": "tools",
+          "material_amount": 120
+        },
+        "9": {
+          "material": "tools",
+          "material_amount": 200
+        },
+        "10": {
+          "material": "tools",
+          "material_amount": 320
+        }
       }
     }
   },
   "farm": {
     "name": "Farm",
     "color": "#7bc043",
-    "size": [1, 1],
+    "size": [
+      1,
+      1
+    ],
     "produces": "food",
     "base_rate_per_hour": 180,
     "rate_growth": 1.3,
@@ -30,7 +54,7 @@
     "upgrade": {
       "material": "wood",
       "base_coins": 40,
-      "base_material": 15,
+      "base_material": 22,
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
@@ -39,16 +63,19 @@
   "market": {
     "name": "Market",
     "color": "#e0a030",
-    "size": [1, 1],
+    "size": [
+      1,
+      1
+    ],
     "produces": "coins",
-    "base_rate_per_hour": 200,
+    "base_rate_per_hour": 500,
     "rate_growth": 1.3,
-    "base_storage": 100,
+    "base_storage": 250,
     "storage_growth": 1.6,
     "upgrade": {
       "material": "food",
       "base_coins": 50,
-      "base_material": 20,
+      "base_material": 30,
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
@@ -57,16 +84,19 @@
   "lumber_camp": {
     "name": "Lumber Camp",
     "color": "#a9713c",
-    "size": [1, 1],
+    "size": [
+      1,
+      1
+    ],
     "produces": "wood",
-    "base_rate_per_hour": 150,
+    "base_rate_per_hour": 180,
     "rate_growth": 1.3,
-    "base_storage": 75,
+    "base_storage": 90,
     "storage_growth": 1.6,
     "upgrade": {
       "material": "food",
       "base_coins": 40,
-      "base_material": 20,
+      "base_material": 30,
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
@@ -75,16 +105,121 @@
   "quarry": {
     "name": "Quarry",
     "color": "#9aa3ab",
-    "size": [1, 1],
+    "size": [
+      1,
+      1
+    ],
     "produces": "stone",
-    "base_rate_per_hour": 120,
+    "base_rate_per_hour": 220,
     "rate_growth": 1.3,
-    "base_storage": 60,
+    "base_storage": 110,
     "storage_growth": 1.6,
     "upgrade": {
       "material": "wood",
       "base_coins": 60,
-      "base_material": 30,
+      "base_material": 45,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "iron_mine": {
+    "name": "Iron Mine",
+    "color": "#5f7d95",
+    "size": [
+      1,
+      1
+    ],
+    "produces": "iron",
+    "base_rate_per_hour": 260,
+    "rate_growth": 1.3,
+    "base_storage": 130,
+    "storage_growth": 1.6,
+    "upgrade": {
+      "material": "stone",
+      "base_coins": 80,
+      "base_material": 45,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "forge": {
+    "name": "Forge",
+    "color": "#b5532a",
+    "size": [
+      1,
+      1
+    ],
+    "produces": "tools",
+    "base_rate_per_hour": 60,
+    "rate_growth": 1.3,
+    "base_storage": 30,
+    "storage_growth": 1.6,
+    "consumes": {
+      "resource": "iron",
+      "amount": 1
+    },
+    "upgrade": {
+      "material": "stone",
+      "base_coins": 100,
+      "base_material": 60,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "housing": {
+    "name": "Housing",
+    "color": "#d9b38c",
+    "size": [
+      1,
+      1
+    ],
+    "produces": null,
+    "villagers_per_level": 0.5,
+    "upgrade": {
+      "material": "wood",
+      "base_coins": 70,
+      "base_material": 60,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "barracks": {
+    "name": "Barracks",
+    "color": "#7a4b8c",
+    "size": [
+      1,
+      1
+    ],
+    "produces": null,
+    "strength_base": 10,
+    "strength_growth": 1.4,
+    "upgrade": {
+      "material": "iron",
+      "base_coins": 120,
+      "base_material": 60,
+      "cost_growth": 1.5,
+      "base_seconds": 10,
+      "time_growth": 2.4
+    }
+  },
+  "roads": {
+    "name": "Roads",
+    "color": "#c9b28a",
+    "size": [
+      1,
+      1
+    ],
+    "produces": null,
+    "district": true,
+    "output_bonus_per_level": 0.03,
+    "upgrade": {
+      "material": "stone",
+      "base_coins": 90,
+      "base_material": 60,
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4

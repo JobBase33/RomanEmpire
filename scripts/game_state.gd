@@ -21,6 +21,7 @@ signal pending_changed(city_id: String, site_id: String, amount: int, full: bool
 signal upgrade_started(city_id: String, building_id: String, finish_time: float)
 signal upgrade_finished(city_id: String, building_id: String, new_level: int)
 signal city_unlocked(city_id: String)
+signal strength_changed(amount: int)
 signal active_city_changed(city_id: String)
 ## Once a second, for countdown labels that are on screen.
 signal ticked(now: float)
@@ -129,11 +130,15 @@ func _build_index() -> void:
 					"index": i,
 					"in_group": is_group,
 					"grid": unit.get("grid", [0, 0]),
+					# A district building (roads) covers the whole city and has no spot of its own.
+					"district": bool(data.building_types.get(entry["type"], {}).get("district", false)),
 					"start_level": int(unit.get("start_level", 0)),
 				}
 				sites[entry["id"]].append(unit["id"])
 				order.append(unit["id"])
-		_index[city_id] = {"buildings": buildings, "sites": sites, "order": order}
+		# Buildings that boost the whole city's output (roads), found once.
+		var boosters := order.filter(func(id): return data.building_types.get(buildings[id]["type"], {}).has("output_bonus_per_level"))
+		_index[city_id] = {"buildings": buildings, "sites": sites, "order": order, "boosters": boosters}
 
 
 func building_ids(city_id: String) -> Array:
@@ -198,6 +203,24 @@ func is_center(city_id: String, building_id: String) -> bool:
 	return type_def(city_id, building_id).get("is_city_center", false)
 
 
+func is_district(city_id: String, building_id: String) -> bool:
+	return building_info(city_id, building_id).get("district", false)
+
+
+## A city's economy scale from its layout file: "cost", "output" or "time".
+## Later cities cost more and produce more.
+func economy(city_id: String, key: String) -> float:
+	return float(data.cities.get(city_id, {}).get("economy", {}).get(key, 1.0))
+
+
+## Everything that multiplies output in a city: its economy scale and its roads.
+func output_multiplier(city_id: String) -> float:
+	var bonus := 0.0
+	for id in _index[city_id]["boosters"]:
+		bonus += float(type_def(city_id, id).get("output_bonus_per_level", 0.0)) * level(city_id, id)
+	return economy(city_id, "output") * (1.0 + bonus)
+
+
 func is_city_unlocked(city_id: String) -> bool:
 	return cities.get(city_id, {}).get("unlocked", false)
 
@@ -259,7 +282,7 @@ func building_rate(city_id: String, building_id: String, at_level: int = -1, wit
 		return 0.0
 	var h := with_hires if with_hires >= 0 else hires(city_id, building_id)
 	var base := float(t.get("base_rate_per_hour", 0)) * pow(float(t.get("rate_growth", 1)), lv - 1)
-	return base * (1.0 + h * float(data.hires.get("output_bonus_per_hire", 0)))
+	return base * (1.0 + h * float(data.hires.get("output_bonus_per_hire", 0))) * output_multiplier(city_id)
 
 
 ## One building's share of storage.
@@ -268,7 +291,7 @@ func building_storage(city_id: String, building_id: String, at_level: int = -1) 
 	var lv := at_level if at_level >= 0 else level(city_id, building_id)
 	if lv <= 0 or t.get("produces") == null:
 		return 0
-	return int(round(float(t.get("base_storage", 0)) * pow(float(t.get("storage_growth", 1)), lv - 1)))
+	return int(round(float(t.get("base_storage", 0)) * pow(float(t.get("storage_growth", 1)), lv - 1) * economy(city_id, "output")))
 
 
 ## A site's output per hour: the sum of its buildings.
@@ -317,14 +340,40 @@ func seconds_until_full(city_id: String, site_id: String) -> float:
 	return maxf(0.0, missing / rate * 3600.0)
 
 
-## Moves the waiting whole units into the player's resources. Returns the amount.
-func collect(city_id: String, site_id: String) -> int:
+## What a site uses up when collected: { resource, amount } per unit made,
+## or {} for none. Only the forge has one (iron into tools).
+func consumed_input(city_id: String, site_id: String) -> Dictionary:
+	var members := site_members(city_id, site_id)
+	if members.is_empty():
+		return {}
+	var consumes: Variant = type_def(city_id, members[0]).get("consumes")
+	return consumes if consumes is Dictionary else {}
+
+
+## Whole units a tap would give right now. Same as pending() except for a
+## site with an input, which can only convert what the player has in stock.
+func collectable(city_id: String, site_id: String) -> int:
 	var amount := pending(city_id, site_id)
+	var input := consumed_input(city_id, site_id)
+	if not input.is_empty() and amount > 0:
+		var per_unit := maxi(1, int(input.get("amount", 1)))
+		amount = mini(amount, resource_amount(input["resource"]) / per_unit)
+	return amount
+
+
+## Moves the waiting whole units into the player's resources. Returns the
+## amount. A site with an input spends that input; what it could not
+## convert stays waiting.
+func collect(city_id: String, site_id: String) -> int:
+	var amount := collectable(city_id, site_id)
 	if amount <= 0:
 		return 0
 	var t := now()
 	var leftover := maxf(0.0, pending_exact(city_id, site_id, t) - amount)
 	_set_waiting(city_id, site_id, t, leftover)
+	var input := consumed_input(city_id, site_id)
+	if not input.is_empty():
+		_add_resource(input["resource"], -amount * maxi(1, int(input.get("amount", 1))))
 	_add_resource(produced_resource(city_id, site_id), amount)
 	_refresh_pending_one(city_id, site_id)
 	return amount
@@ -385,9 +434,12 @@ func upgrade_cost(city_id: String, building_id: String) -> Dictionary:
 	var override: Dictionary = up.get("overrides", {}).get(str(target), {})
 	for key in override:
 		cost[key] = override[key]
-	cost["coins"] = int(cost["coins"])
-	cost["material_amount"] = int(cost["material_amount"])
-	cost["seconds"] = int(round(minf(float(cost["seconds"]), float(data.game.get("max_upgrade_seconds", 43200)))))
+	var scale := economy(city_id, "cost")
+	cost["coins"] = int(round(float(cost["coins"]) * scale))
+	cost["material_amount"] = int(round(float(cost["material_amount"]) * scale))
+	# Timers never exceed the limit in game.json (12 hours), whatever the data says.
+	var seconds := float(cost["seconds"]) * economy(city_id, "time")
+	cost["seconds"] = int(round(minf(seconds, float(data.game.get("max_upgrade_seconds", 43200)))))
 	return cost
 
 
@@ -411,7 +463,8 @@ func upgrade_seconds_left(city_id: String, building_id: String) -> float:
 ## Returns [{ type, name, need, have, met }]. For a group, the highest building counts.
 func center_requirements(city_id: String) -> Array:
 	var target := center_level(city_id) + 1
-	var rules: Dictionary = data.gating.get(city_id, {}).get(str(target), {})
+	# A city without rules of its own uses the "default" set.
+	var rules: Dictionary = data.gating.get(city_id, data.gating.get("default", {})).get(str(target), {})
 	var out := []
 	for req_type in rules:
 		var have := 0
@@ -487,21 +540,53 @@ func _apply_level_up(city_id: String, building_id: String, at: float) -> void:
 	if st.is_empty():
 		return
 	var site_id := site_of(city_id, building_id)
-	var earned := pending_exact(city_id, site_id, at)
+	var earned := _snapshot_waiting(city_id, at)
 	st["level"] = mini(level(city_id, building_id) + 1, max_level())
-	_set_waiting(city_id, site_id, at, earned)
+	_restore_waiting(city_id, at, earned)
+	_update_strength()
 	upgrade_finished.emit(city_id, building_id, st["level"])
-	if is_center(city_id, building_id):
-		# A new center level can open plots, so refresh the whole city.
+	if is_center(city_id, building_id) or is_district(city_id, building_id):
+		# A new center level can open buildings, and roads change every
+		# building's output, so refresh the whole city.
 		for id in building_ids(city_id):
 			building_changed.emit(city_id, id)
-		if st["level"] >= max_level():
+		if is_center(city_id, building_id) and st["level"] >= max_level():
 			_unlock_next_city(city_id)
 	else:
-		# A group member's level can open the next plot in its group.
+		# A group member's level can open the next building in its group.
 		for id in site_members(city_id, site_id):
 			building_changed.emit(city_id, id)
-	_refresh_pending_one(city_id, site_id)
+	_refresh_pending(city_id)
+
+
+## What every site in a city has earned at time `at`, taken before a change
+## to levels or hires so that _restore_waiting() can keep it afterwards.
+func _snapshot_waiting(city_id: String, at: float) -> Dictionary:
+	var earned := {}
+	for site_id in site_ids(city_id):
+		earned[site_id] = pending_exact(city_id, site_id, at)
+	return earned
+
+
+func _restore_waiting(city_id: String, at: float, earned: Dictionary) -> void:
+	for site_id in earned:
+		_set_waiting(city_id, site_id, at, earned[site_id])
+
+
+## Strength comes from barracks in every city. It is only a number for now;
+## the Colosseum will use it in a later update.
+func _update_strength() -> void:
+	var total := 0.0
+	for city_id in data.city_order:
+		for id in building_ids(city_id):
+			var t := type_def(city_id, id)
+			var lv := level(city_id, id)
+			if lv > 0 and t.has("strength_base"):
+				total += float(t["strength_base"]) * pow(float(t.get("strength_growth", 1)), lv - 1) * economy(city_id, "output")
+	var rounded := int(round(total))
+	if rounded != strength:
+		strength = rounded
+		strength_changed.emit(strength)
 
 
 func _unlock_next_city(city_id: String) -> void:
@@ -529,56 +614,98 @@ func build_menu(city_id: String) -> Array:
 		for id in site_members(city_id, site_id):
 			if level(city_id, id) > 0 or is_upgrading(city_id, id):
 				continue
-			out.append({
-				"building": id,
-				"type": type_id(city_id, id),
-				"name": building_name(city_id, id),
-				"produces": produced_resource(city_id, site_id),
-				"lock": lock_info(city_id, id),
-				"reason": upgrade_block_reason(city_id, id),
-				"cost": upgrade_cost(city_id, id),
-			})
+			out.append(_menu_item(city_id, id, false))
 			break
+	# A district building has no spot to tap, so its upgrades are sold here too.
+	for id in building_ids(city_id):
+		if is_district(city_id, id) and level(city_id, id) > 0 and level(city_id, id) < max_level() \
+				and not is_upgrading(city_id, id):
+			out.append(_menu_item(city_id, id, true))
 	return out
+
+
+func _menu_item(city_id: String, id: String, is_upgrade: bool) -> Dictionary:
+	return {
+		"building": id,
+		"type": type_id(city_id, id),
+		"name": building_name(city_id, id),
+		"produces": produced_resource(city_id, site_of(city_id, id)),
+		"upgrade": is_upgrade,
+		"level": level(city_id, id),
+		"lock": lock_info(city_id, id),
+		"reason": upgrade_block_reason(city_id, id),
+		"cost": upgrade_cost(city_id, id),
+	}
 
 
 ## How many buildings can be bought right now, resources permitting or not.
 func build_menu_open_count(city_id: String) -> int:
 	var count := 0
 	for item in build_menu(city_id):
-		if item["lock"].is_empty():
+		if item["lock"].is_empty() and not item["upgrade"]:
 			count += 1
 	return count
 
 
 # ---------------------------------------------------------------- hires
 
-func hire_slots_total() -> int:
+## Hire slots every building has, before housing adds more.
+func base_hire_slots() -> int:
 	return data.hires.get("slot_unlock_levels", []).size()
 
 
-## Slots opened by the building's current level.
+func housing_levels(city_id: String) -> int:
+	var total := 0
+	for id in building_ids(city_id):
+		if type_def(city_id, id).has("villagers_per_level"):
+			total += level(city_id, id)
+	return total
+
+
+## Extra hire slots that housing has opened for every building in the city.
+func extra_hire_slots(city_id: String) -> int:
+	var extra: Dictionary = data.hires.get("extra_slots", {})
+	var per_slot := int(extra.get("housing_levels_per_slot", 0))
+	if per_slot <= 0:
+		return 0
+	return mini(housing_levels(city_id) / per_slot, extra.get("costs", []).size())
+
+
+## The most hires a building could ever have.
+func max_hire_slots() -> int:
+	return base_hire_slots() + data.hires.get("extra_slots", {}).get("costs", []).size()
+
+
+## Slots a building can fill right now: those its level has opened, plus
+## those housing has opened.
 func hire_slots_unlocked(city_id: String, building_id: String) -> int:
 	var lv := level(city_id, building_id)
 	var count := 0
 	for need in data.hires.get("slot_unlock_levels", []):
 		if lv >= int(need):
 			count += 1
-	return count
+	return count + extra_hire_slots(city_id)
 
 
-## Level that opens the next hire slot, or 0 if all are open.
+## Level that opens the building's next own hire slot, or 0 if all are open.
 func next_hire_slot_level(city_id: String, building_id: String) -> int:
-	var levels: Array = data.hires.get("slot_unlock_levels", [])
-	var open := hire_slots_unlocked(city_id, building_id)
-	return int(levels[open]) if open < levels.size() else 0
+	var lv := level(city_id, building_id)
+	for need in data.hires.get("slot_unlock_levels", []):
+		if lv < int(need):
+			return int(need)
+	return 0
 
 
 ## Cost of the next hire as { resource id: amount }, or {} if all are hired.
 func hire_cost(city_id: String, building_id: String) -> Dictionary:
-	var costs: Array = data.hires.get("slot_costs", [])
 	var h := hires(city_id, building_id)
-	return costs[h] if h < costs.size() else {}
+	var costs: Array = data.hires.get("slot_costs", []) + data.hires.get("extra_slots", {}).get("costs", [])
+	if h >= costs.size():
+		return {}
+	var scaled := {}
+	for res_id in costs[h]:
+		scaled[res_id] = int(round(float(costs[h][res_id]) * economy(city_id, "cost")))
+	return scaled
 
 
 ## "" when a hire is possible, otherwise: locked, no_output, all_hired, slot_locked, cost.
@@ -588,7 +715,7 @@ func hire_block_reason(city_id: String, building_id: String) -> String:
 	if type_def(city_id, building_id).get("produces") == null:
 		return "no_output"
 	var h := hires(city_id, building_id)
-	if h >= hire_slots_total():
+	if h >= max_hire_slots():
 		return "all_hired"
 	if h >= hire_slots_unlocked(city_id, building_id):
 		return "slot_locked"
@@ -606,23 +733,24 @@ func hire(city_id: String, building_id: String) -> bool:
 	for res_id in cost:
 		_add_resource(res_id, -int(cost[res_id]))
 	var t := now()
-	var site_id := site_of(city_id, building_id)
-	var earned := pending_exact(city_id, site_id, t)
+	var earned := _snapshot_waiting(city_id, t)
 	var st := _state(city_id, building_id)
 	st["hires"] = hires(city_id, building_id) + 1
-	_set_waiting(city_id, site_id, t, earned)
+	_restore_waiting(city_id, t, earned)
 	building_changed.emit(city_id, building_id)
 	return true
 
 
-## How many decorative villagers this city may show. They are not saved;
-## the walkers (a later session) are rebuilt from this.
+## How many decorative villagers this city shows. Hires and housing raise
+## it, up to the on-screen limit. Villagers are not saved; the walkers are
+## rebuilt from this number.
 func villager_cap(city_id: String) -> int:
 	var v: Dictionary = data.game.get("villagers", {})
-	var total := int(v.get("base_cap", 0))
+	var total := float(v.get("base_cap", 0))
 	for id in building_ids(city_id):
-		total += hires(city_id, id) * int(v.get("cap_per_hire", 0))
-	return mini(total, int(v.get("max_on_screen", total)))
+		total += hires(city_id, id) * float(v.get("cap_per_hire", 0))
+		total += level(city_id, id) * float(type_def(city_id, id).get("villagers_per_level", 0))
+	return mini(int(floor(total)), int(v.get("max_on_screen", 40)))
 
 
 # ---------------------------------------------------------------- screen updates
@@ -648,9 +776,9 @@ func _refresh_pending(city_id: String) -> void:
 func _refresh_pending_one(city_id: String, site_id: String) -> void:
 	if city_id != active_city:
 		return
-	var amount := pending(city_id, site_id)
 	var cap := storage_cap(city_id, site_id)
-	var full := cap > 0 and amount >= cap
+	var full := cap > 0 and pending(city_id, site_id) >= cap
+	var amount := collectable(city_id, site_id)
 	var cached: Variant = _pending_cache.get(site_id)
 	if cached == null or cached[0] != amount or cached[1] != full:
 		_pending_cache[site_id] = [amount, full]
@@ -708,7 +836,6 @@ func apply_save(save: Dictionary) -> void:
 		if resources.has(res_id):
 			resources[res_id] = maxi(0, int(save["resources"][res_id]))
 	builders_total = maxi(int(save.get("builders", builders_total)), int(data.game.get("starting_builders", 2)))
-	strength = int(save.get("strength", 0))
 	purchases = save.get("purchases", {}).duplicate(true)
 
 	for city_id in save.get("cities", {}):
@@ -722,7 +849,7 @@ func apply_save(save: Dictionary) -> void:
 				continue
 			var saved: Dictionary = saved_city["buildings"][building_id]
 			st["level"] = clampi(int(saved.get("level", 0)), 0, max_level())
-			st["hires"] = clampi(int(saved.get("hires", 0)), 0, hire_slots_total())
+			st["hires"] = clampi(int(saved.get("hires", 0)), 0, max_hire_slots())
 		for site_id in saved_city.get("sites", {}):
 			var site := _site_state(city_id, site_id)
 			if not site.is_empty():
@@ -740,6 +867,7 @@ func apply_save(save: Dictionary) -> void:
 	var wanted: String = save.get("active_city", active_city)
 	if is_city_unlocked(wanted):
 		active_city = wanted
+	_update_strength()
 	# Upgrades that finished while the app was closed.
 	_complete_due_upgrades(t)
 

@@ -4,6 +4,7 @@
     "market": 1,
     "lumber_camp": 2,
     "quarry": 3,
+    "roads": 3,
     "iron_mine": 4,
     "forge": 5,
     "housing": 6,

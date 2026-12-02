@@ -1,13 +1,75 @@
 {
-  "village": {
-    "2":  { "farm": 2, "market": 2 },
-    "3":  { "farm": 3, "market": 3, "lumber_camp": 2 },
-    "4":  { "farm": 3, "market": 3, "lumber_camp": 3, "quarry": 2 },
-    "5":  { "farm": 4, "market": 4, "lumber_camp": 4, "quarry": 4 },
-    "6":  { "farm": 5, "market": 5, "lumber_camp": 5, "quarry": 5 },
-    "7":  { "farm": 6, "market": 6, "lumber_camp": 6, "quarry": 6 },
-    "8":  { "farm": 7, "market": 7, "lumber_camp": 7, "quarry": 7 },
-    "9":  { "farm": 8, "market": 8, "lumber_camp": 8, "quarry": 8 },
-    "10": { "farm": 9, "market": 9, "lumber_camp": 9, "quarry": 9 }
+  "default": {
+    "2": {
+      "farm": 2,
+      "market": 2
+    },
+    "3": {
+      "farm": 3,
+      "market": 3,
+      "lumber_camp": 2
+    },
+    "4": {
+      "farm": 4,
+      "market": 3,
+      "lumber_camp": 3,
+      "quarry": 2
+    },
+    "5": {
+      "farm": 5,
+      "market": 4,
+      "lumber_camp": 4,
+      "quarry": 4,
+      "iron_mine": 2
+    },
+    "6": {
+      "farm": 5,
+      "market": 5,
+      "lumber_camp": 5,
+      "quarry": 5,
+      "iron_mine": 4,
+      "forge": 2
+    },
+    "7": {
+      "farm": 6,
+      "market": 6,
+      "lumber_camp": 6,
+      "quarry": 6,
+      "iron_mine": 5,
+      "forge": 4,
+      "housing": 2
+    },
+    "8": {
+      "farm": 7,
+      "market": 7,
+      "lumber_camp": 7,
+      "quarry": 7,
+      "iron_mine": 6,
+      "forge": 6,
+      "housing": 4,
+      "barracks": 2
+    },
+    "9": {
+      "farm": 8,
+      "market": 8,
+      "lumber_camp": 8,
+      "quarry": 8,
+      "iron_mine": 7,
+      "forge": 7,
+      "housing": 6,
+      "barracks": 4,
+      "roads": 3
+    },
+    "10": {
+      "farm": 9,
+      "market": 9,
+      "lumber_camp": 9,
+      "quarry": 9,
+      "iron_mine": 9,
+      "forge": 8,
+      "housing": 7,
+      "barracks": 6,
+      "roads": 5
+    }
   }
 }

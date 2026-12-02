@@ -22,9 +22,13 @@ func _init() -> void:
 	data = GameData.new()
 	check(data.load_all(), "data files load without errors: %s" % [data.errors])
 	if failures == 0:
+		var only := OS.get_environment("ONLY_TEST")
 		for t in ["production", "collect", "upgrade", "builders", "gating", "unlock_plot",
 				"offline_upgrade", "hires", "save_roundtrip", "clock_backward", "signals",
-				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "honest_playthrough"]:
+				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "forge", "roads", "housing", "barracks",
+				"cities", "honest_playthrough"]:
+			if only != "" and only != t:
+				continue
 			_clean()
 			call("test_" + t)
 	_clean()
@@ -173,7 +177,7 @@ func test_gating() -> void:
 	rich(gs)
 	force(gs, "center", 2)
 	var reqs: Array = gs.center_requirements(C)
-	check(reqs.size() == data.gating[C]["3"].size(), "requirements for level 3 come from the gating file")
+	check(reqs.size() == data.gating["default"]["3"].size(), "requirements for level 3 come from the gating file")
 	check(gs.upgrade_block_reason(C, "center") == "requirements", "center is blocked until they are met")
 	for req in reqs:
 		for id in gs.building_ids(C):
@@ -237,8 +241,8 @@ func test_hires() -> void:
 	level_to(gs, "farm", int(data.game["max_level"]))
 	while gs.hire(C, "farm"):
 		pass
-	check(gs.hires(C, "farm") == unlock.size(), "all slots can be filled at max level")
-	check(gs.hire_block_reason(C, "farm") == "all_hired", "and no more after that")
+	check(gs.hires(C, "farm") == unlock.size(), "all of a building's own slots can be filled at max level")
+	check(gs.hire_block_reason(C, "farm") == "slot_locked", "and no more without housing")
 	check(gs.villager_cap(C) > int(data.game["villagers"]["base_cap"]), "hires raise the villager cap")
 
 
@@ -408,27 +412,86 @@ func test_collect_all() -> void:
 	check(gs.pending(C, "farm") == 0 and gs.pending(C, "markets") == 0, "nothing is left waiting")
 
 
-## Plays the village from a real new game with no cheating: check in every
-## five minutes, collect, and upgrade whatever is affordable. Proves the
-## starting pile and the costs never leave the player stuck.
+## One visit by a sensible player: collect everything, then spend on
+## whatever moves the newest city's center forward. No cheating.
+func bot_visit(gs: Node) -> void:
+	var open_cities: Array = data.city_order.filter(func(c): return gs.is_city_unlocked(c))
+	for city in open_cities:
+		for site_id in gs.site_ids(city):
+			gs.collect(city, site_id)
+	open_cities.reverse()
+	for city in open_cities:
+		var center: String = gs.center_id(city)
+		gs.start_upgrade(city, center)
+		# What the center is waiting for comes first.
+		for req in gs.center_requirements(city):
+			if req["met"]:
+				continue
+			var best := ""
+			for id in gs.building_ids(city):
+				if gs.type_id(city, id) == req["type"] and (best == "" or gs.level(city, id) > gs.level(city, best)):
+					best = id
+			gs.start_upgrade(city, best)
+		if gs.center_level(city) >= gs.max_level():
+			continue
+		# Then everything else, lowest level first.
+		var ids: Array = gs.building_ids(city).duplicate()
+		ids.sort_custom(func(a, b): return gs.level(city, a) < gs.level(city, b))
+		for id in ids:
+			if gs.level(city, id) <= gs.center_level(city):
+				gs.start_upgrade(city, id)
+		for id in ids:
+			gs.hire(city, id)
+
+
+## Plays from a real new game the way a casual player might: eight short
+## sessions a day, every two hours from morning to evening, nothing at night.
+## Proves the game never leaves the player stuck, and prints how long each
+## city takes so the balance can be tuned in the data files.
 func test_honest_playthrough() -> void:
 	print("honest playthrough")
 	var gs := fresh()
 	var start: float = time[0]
-	var limit := 60 * 24 * 3600.0
-	while gs.center_level(C) < gs.max_level() and time[0] - start < limit:
-		time[0] += 300
-		gs.tick()
-		for site_id in gs.site_ids(C):
-			gs.collect(C, site_id)
-		gs.start_upgrade(C, "center")
-		# Lowest level first, so nothing the center needs is left behind.
-		var ids: Array = gs.building_ids(C).duplicate()
-		ids.sort_custom(func(a, b): return gs.level(C, a) < gs.level(C, b))
-		for id in ids:
-			gs.start_upgrade(C, id)
-	check(gs.center_level(C) == gs.max_level(), "a new game can reach city center level %d without getting stuck (reached %d)" % [gs.max_level(), gs.center_level(C)])
-	print("    checking in every 5 minutes around the clock, the village takes %.1f days" % ((time[0] - start) / 86400.0))
+	var last_city: String = data.city_order[data.city_order.size() - 1]
+	var unlocked_at := {}
+	var day := 0
+	while day < 40 and gs.center_level(last_city) < gs.max_level():
+		for session in 8:
+			for action in 10:   # a ten-minute session
+				time[0] += 60
+				gs.tick()
+				bot_visit(gs)
+			time[0] += 2 * 3600 - 600
+		time[0] += 8 * 3600
+		day += 1
+		if OS.get_environment("SIM_DEBUG") != "":
+			for city in data.city_order:
+				if gs.is_city_unlocked(city) and gs.center_level(city) < gs.max_level():
+					var waiting := []
+					for req in gs.center_requirements(city):
+						if not req["met"]:
+							waiting.append("%s %d/%d" % [req["type"], req["have"], req["need"]])
+					print("    day %d %s center %d (%s) waiting on %s | %s" % [day, city, gs.center_level(city),
+							gs.upgrade_block_reason(city, gs.center_id(city)), waiting, gs.resources])
+		for city in data.city_order:
+			if gs.is_city_unlocked(city) and not unlocked_at.has(city):
+				unlocked_at[city] = day
+	for city in data.city_order:
+		check(gs.is_city_unlocked(city), "a casual player reaches %s" % data.cities[city]["name"])
+		if unlocked_at.has(city) and city != data.city_order[0]:
+			print("    %s opens on day %d" % [data.cities[city]["name"], unlocked_at[city]])
+	check(gs.center_level(last_city) == gs.max_level(), "and can finish %s (center reached level %d)" % [data.cities[last_city]["name"], gs.center_level(last_city)])
+	print("    every city finished on day %d; strength %d; villagers in the last city: %d" % [day, gs.strength, gs.villager_cap(last_city)])
+	if gs.center_level(last_city) < gs.max_level():
+		for city in data.city_order:
+			if gs.is_city_unlocked(city) and gs.center_level(city) < gs.max_level():
+				print("    stuck in %s at center level %d: %s" % [city, gs.center_level(city), gs.upgrade_block_reason(city, gs.center_id(city))])
+				for req in gs.center_requirements(city):
+					if not req["met"]:
+						print("      needs %s level %d (has %d)" % [req["name"], req["need"], req["have"]])
+				for id in gs.building_ids(city):
+					print("      %s lv %d: %s" % [id, gs.level(city, id), gs.upgrade_block_reason(city, id)])
+				print("      resources: %s" % [gs.resources])
 
 
 func test_build_menu() -> void:
@@ -456,3 +519,143 @@ func test_build_menu() -> void:
 	level_to(gs, "market_2", 1)
 	menu = by_id.call(gs.build_menu(C))
 	check(menu.has("market_3") and not menu.has("market_2"), "after buying one, the group offers the next")
+
+
+func test_forge() -> void:
+	print("forge")
+	var gs := fresh()
+	force(gs, "center", 5)
+	force(gs, "forge_1", 1)
+	var per_unit := int(data.building_types["forge"]["consumes"]["amount"])
+	time[0] += 30 * 24 * 3600
+	var ready: int = gs.pending(C, "forges")
+	check(ready == gs.storage_cap(C, "forges") and ready > 4, "the forge builds up work like any other site")
+	gs.resources["iron"] = 0
+	check(gs.collectable(C, "forges") == 0 and gs.collect(C, "forges") == 0, "with no iron a tap makes nothing")
+	check(gs.pending(C, "forges") == ready, "and the work is not lost")
+	gs.resources["iron"] = 3 * per_unit
+	check(gs.collect(C, "forges") == 3, "a tap converts only the iron in stock")
+	check(gs.resource_amount("iron") == 0 and gs.resource_amount("tools") == 3, "iron goes down, tools go up")
+	check(gs.pending(C, "forges") == ready - 3, "the rest keeps waiting")
+	gs.resources["iron"] = 1_000_000
+	check(gs.collect(C, "forges") == ready - 3, "with plenty of iron a tap converts everything waiting")
+	check(gs.resource_amount("iron") == 1_000_000 - (ready - 3) * per_unit, "and uses the iron amount from data")
+
+
+func test_roads() -> void:
+	print("roads")
+	var gs := fresh()
+	rich(gs)
+	var bonus := float(data.building_types["roads"]["output_bonus_per_level"])
+	check(gs.is_district(C, "roads") and gs.lock_info(C, "roads").has("center_level"), "roads cover the whole city and wait for the center")
+	force(gs, "center", int(data.unlocks["building_unlock_center_level"]["roads"]))
+	var before: float = gs.rate_per_hour(C, "farm")
+	gs.collect(C, "farm")
+	time[0] += 120
+	var earned: float = gs.pending_exact(C, "farm")
+	var cost: Dictionary = gs.upgrade_cost(C, "roads")
+	gs.start_upgrade(C, "roads")
+	time[0] += cost["seconds"]
+	gs.tick()
+	check(near(gs.rate_per_hour(C, "farm"), before * (1.0 + bonus)), "roads raise every building's output")
+	check(near(gs.pending_exact(C, "farm"), earned + before * cost["seconds"] / 3600.0), "what was earned before the roads is kept as it was")
+	var upgrades: Array = gs.build_menu(C).filter(func(item): return item["building"] == "roads")
+	check(upgrades.size() == 1 and upgrades[0]["upgrade"], "road upgrades are sold in the build menu")
+	level_to(gs, "roads", gs.max_level())
+	check(near(gs.output_multiplier(C), gs.economy(C, "output") * (1.0 + bonus * gs.max_level())), "roads go up to the max level")
+	check(gs.build_menu(C).filter(func(item): return item["building"] == "roads").is_empty(), "and leave the menu when finished")
+
+
+func test_housing() -> void:
+	print("housing")
+	var gs := fresh()
+	rich(gs)
+	var extra: Dictionary = data.hires["extra_slots"]
+	var base: int = gs.base_hire_slots()
+	force(gs, "center", 10)
+	force(gs, "farm", 10)
+	while gs.hire(C, "farm"):
+		pass
+	check(gs.hires(C, "farm") == base, "without housing a building stops at its own slots")
+	var villagers: int = gs.villager_cap(C)
+	force(gs, "house_1", int(extra["housing_levels_per_slot"]))
+	check(gs.extra_hire_slots(C) == 1, "enough housing levels open an extra slot")
+	check(gs.villager_cap(C) > villagers, "housing raises the villager cap")
+	check(gs.hire_cost(C, "farm").get("coins") == int(extra["costs"][0]["coins"]), "the extra slot has its own price")
+	check(gs.hire(C, "farm") and gs.hires(C, "farm") == base + 1, "and can be filled")
+	check(not gs.hire(C, "farm"), "one slot per housing step")
+	check(gs.hire_block_reason(C, "house_1") == "no_output", "housing itself takes no workers")
+	for id in gs.building_ids(C):
+		force(gs, id, 10)
+		gs.cities[C]["buildings"][id]["hires"] = gs.max_hire_slots()
+	check(gs.villager_cap(C) <= int(data.game["villagers"]["max_on_screen"]), "villagers never exceed the on-screen limit")
+	check(gs.villager_cap(C) >= 24, "a finished city is busy (%d villagers)" % gs.villager_cap(C))
+
+
+func test_barracks() -> void:
+	print("barracks")
+	var gs := fresh()
+	rich(gs)
+	check(gs.strength == 0, "no strength without barracks")
+	force(gs, "center", 7)
+	level_to(gs, "barracks_1", 1)
+	var t: Dictionary = data.building_types["barracks"]
+	check(gs.strength == int(round(t["strength_base"])), "a barracks gives strength")
+	level_to(gs, "barracks_1", 3)
+	check(gs.strength == int(round(t["strength_base"] * pow(t["strength_growth"], 2))), "strength grows with level")
+	level_to(gs, "barracks_2", 1)
+	check(gs.strength == int(round(t["strength_base"] * pow(t["strength_growth"], 2) + t["strength_base"])), "and adds up across the group")
+	gs.save_game()
+	var b := fresh()
+	b.load_game()
+	check(b.strength == gs.strength, "strength survives a save")
+	check(SaveStore.read(SAVE).get("strength") == gs.strength, "and is written to the save file")
+
+
+func test_cities() -> void:
+	print("cities")
+	var gs := fresh()
+	rich(gs)
+	var second: String = data.city_order[1]
+	check(gs.is_city_unlocked(C) and not gs.is_city_unlocked(second), "only the first city is open at the start")
+	gs.set_active_city(second)
+	check(gs.active_city == C, "a locked city cannot be opened")
+	for req_type in data.gating["default"]["10"]:
+		for id in gs.building_ids(C):
+			if gs.type_id(C, id) == req_type:
+				force(gs, id, 10)
+				break
+	force(gs, "center", 9)
+	time[0] += 3600
+	var unlocked := []
+	gs.city_unlocked.connect(func(city): unlocked.append(city))
+	level_to(gs, "center", 10)
+	check(gs.is_city_unlocked(second) and unlocked == [second], "center level 10 opens the next city")
+	check(gs.level(second, gs.center_id(second)) == 1 and gs.level(second, "farm") == 1 and gs.level(second, "market_1") == 1,
+			"it starts with a center, a farm and a market")
+	check(gs.pending(second, "farm") == 0, "and starts producing from the moment it opens")
+	var cost_scale: float = gs.economy(second, "cost")
+	var out_scale: float = gs.economy(second, "output")
+	var up: Dictionary = data.building_types["farm"]["upgrade"]
+	check(gs.upgrade_cost(second, "farm")["coins"] == int(round(up["base_coins"] * up["cost_growth"] * cost_scale)), "a later city costs more, by its scale in data")
+	check(near(gs.building_rate(second, "farm"), data.building_types["farm"]["base_rate_per_hour"] * out_scale), "and produces more")
+	gs.collect(C, "farm")
+	gs.set_active_city(second)
+	check(gs.active_city == second, "the new city can be opened")
+	time[0] += 1800
+	check(gs.pending(C, "farm") > 0, "the old city keeps producing while another is on screen")
+	var food: int = gs.resource_amount("food")
+	gs.collect(second, "farm")
+	check(gs.resource_amount("food") > food, "all cities share one stock of resources")
+	gs.save_game()
+	var b := fresh()
+	b.load_game()
+	check(b.is_city_unlocked(second) and b.active_city == second, "unlocked cities and the open tab are saved")
+	var longest := 0
+	for city in data.city_order:
+		for id in b.building_ids(city):
+			for lv in b.max_level():
+				b.cities[city]["buildings"][id]["level"] = lv
+				longest = maxi(longest, b.upgrade_cost(city, id)["seconds"])
+	check(longest <= int(data.game["max_upgrade_seconds"]), "no timer in any city is over the limit (longest %.1f hours)" % (longest / 3600.0))
+	print("    longest upgrade timer in the game: %.1f hours" % (longest / 3600.0))
