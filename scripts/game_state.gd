@@ -130,6 +130,8 @@ func _build_index() -> void:
 					"index": i,
 					"in_group": is_group,
 					"grid": unit.get("grid", [0, 0]),
+					# Outside the city wall (farms, mines); only the screen cares.
+					"outside": bool(unit.get("outside", false)),
 					# A district building (roads) covers the whole city and has no spot of its own.
 					"district": bool(data.building_types.get(entry["type"], {}).get("district", false)),
 					"start_level": int(unit.get("start_level", 0)),

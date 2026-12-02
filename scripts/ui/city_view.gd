@@ -190,19 +190,17 @@ func _draw_backdrop(layout: Dictionary, tw: float, th: float, near: bool) -> voi
 		var e := _iso(hi[0], lo[1], tw, th)
 		var s := _iso(hi[0], hi[1], tw, th)
 		var w := _iso(lo[0], hi[1], tw, th)
+		# Gates: the wall opens where the tracks and the bridge road leave the city.
+		var gate_u := inverse_lerp(lo[0], hi[0], float(wall.get("gate_u", (lo[0] + hi[0]) / 2.0)))
+		var gate_v := inverse_lerp(lo[1], hi[1], float(wall.get("gate_v", (lo[1] + hi[1]) / 2.0)))
 		if near:
-			# Gates: the wall stops short where the main streets leave the city.
-			for side in [[w, s], [s, e]]:
-				var mid: Vector2 = side[0].lerp(side[1], 0.5)
-				IsoArt.wall_run(_ground, side[0], side[0].lerp(mid, 0.86))
-				IsoArt.wall_run(_ground, mid.lerp(side[1], 0.14), side[1])
-				IsoArt.tower(_ground, side[0].lerp(mid, 0.86))
-				IsoArt.tower(_ground, mid.lerp(side[1], 0.14))
+			_wall_with_gate(w, s, gate_u)
+			_wall_with_gate(e, s, gate_v)
 			for corner in [w, e, s]:
 				IsoArt.tower(_ground, corner)
 		else:
 			IsoArt.wall_run(_ground, w, n)
-			IsoArt.wall_run(_ground, n, e)
+			_wall_with_gate(n, e, gate_u)
 			IsoArt.tower(_ground, n)
 	var aq: Dictionary = layout.get("aqueduct", {})
 	if not near and not aq.is_empty() and level >= int(aq.get("center_level", 0)):
@@ -219,8 +217,9 @@ func _draw_streets(tw: float, th: float) -> void:
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for v in _views:
-		if v.is_on_map():
-			var info: Dictionary = GameState.building_info(city_id, v.building_id)
+		var info: Dictionary = GameState.building_info(city_id, v.building_id)
+		# The street grid covers the city; buildings outside the wall get a track.
+		if v.is_on_map() and not info.get("outside", false):
 			var size_data: Array = GameState.type_def(city_id, v.building_id).get("size", [1, 1])
 			lo = Vector2(minf(lo.x, info["grid"][0]), minf(lo.y, info["grid"][1]))
 			hi = Vector2(maxf(hi.x, info["grid"][0] + size_data[0]), maxf(hi.y, info["grid"][1] + size_data[1]))
@@ -242,7 +241,10 @@ func _draw_streets(tw: float, th: float) -> void:
 	# Dirt tracks until roads are bought, then paving that widens with each level.
 	var color := Color(road_type.get("color", "#c9c3b4")) if _road_level > 0 else Color("#b99a66")
 	var width := 22.0 + 2.2 * _road_level if _road_level > 0 else 14.0
+	var paths: Array = GameState.data.cities[city_id].get("paths", [])
 	for pass_color in [[color.darkened(0.3), width + 7.0], [color, width]]:
+		for path in paths:
+			_ground.draw_line(_iso(path[0][0], path[0][1], tw, th), _iso(path[1][0], path[1][1], tw, th), pass_color[0], pass_color[1])
 		var x := x0
 		while x <= x1 + 0.01:
 			_ground.draw_line(_iso(x, y0, tw, th), _iso(x, y1, tw, th), pass_color[0], pass_color[1])
@@ -288,6 +290,16 @@ func _draw_scenery() -> void:
 			_ground.draw_texture_rect(tex, Rect2(p.x - w / 2.0, p.y - h, w, h), false)
 			continue
 		IsoArt.prop(_ground, kind, p)
+
+
+func _wall_with_gate(a: Vector2, b: Vector2, t: float) -> void:
+	var gap := 46.0 / maxf(a.distance_to(b), 1.0)
+	var left := a.lerp(b, clampf(t - gap, 0.0, 1.0))
+	var right := a.lerp(b, clampf(t + gap, 0.0, 1.0))
+	IsoArt.wall_run(_ground, a, left)
+	IsoArt.wall_run(_ground, right, b)
+	IsoArt.tower(_ground, left)
+	IsoArt.tower(_ground, right)
 
 
 # ---------------------------------------------------------------- input
