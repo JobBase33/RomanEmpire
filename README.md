@@ -51,6 +51,8 @@ A city with no picture of its own for a building borrows the one from the `fallb
 
 `tools/cutout.py` prepares a raw image: it removes a flat background if the image has no transparency, crops tight and saves a PNG. `art/village/canva_manifest.csv` records which Canva image each village building came from.
 
+The map is true isometric: streets and plot edges run at 30 degrees. Draw buildings at that angle (the usual "isometric" setting) and their walls will be parallel to the streets.
+
 Optional extras, each with a drawn placeholder when missing:
 
 - Scenery outside the walls: `art/<art set>/scenery_tree.png`, `scenery_pine.png`, `scenery_bush.png`, `scenery_rock.png`

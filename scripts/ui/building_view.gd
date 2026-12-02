@@ -7,7 +7,9 @@ const Fmt = preload("res://scripts/ui/fmt.gd")
 const IsoArt = preload("res://scripts/ui/iso_art.gd")
 
 const TILE_W := 150.0
-const TILE_H := 75.0
+## Tiles are true isometric (edges at 30 degrees), which is the angle the
+## building art is drawn at, so walls and fences run parallel to the streets.
+const TILE_H := 86.6
 const OUTLINE := Color("#2b2118")
 
 var city_id := ""
@@ -92,14 +94,14 @@ func front_offset() -> float:
 ## Where an image goes. Art is drawn as wide as it can be while leaving the
 ## streets around its block clear, and placed so the diamond it stands on
 ## is centered on the block: the image's bottom edge is the diamond's front
-## corner, which lies a quarter of the width below the middle.
+## corner, which lies half the diamond's height below the middle.
 func _fit_art(tex: Texture2D) -> Rect2:
 	var streets: Dictionary = GameState.data.cities[city_id].get("streets", {})
 	var block := float(streets.get("spacing", 2.5))
 	var tiles := minf((_size.x + _size.y) / 2.0 + float(streets.get("art_grow", 0.45)), block - float(streets.get("art_margin", 0.45)))
 	var w := tiles * TILE_W
 	var h := w * tex.get_height() / float(tex.get_width())
-	return Rect2(-w / 2.0, w / 4.0 - h, w, h)
+	return Rect2(-w / 2.0, w * TILE_H / TILE_W / 2.0 - h, w, h)
 
 
 ## A building that has not been bought yet is not drawn and cannot be tapped.

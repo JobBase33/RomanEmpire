@@ -8,7 +8,7 @@ extends RefCounted
 ## "temple" is called; it only knows shapes.
 
 const A := 75.0    # half a tile's width on screen
-const B := 37.5    # half a tile's height on screen
+const B := 43.3    # half a tile's height on screen (true isometric, matching building_view.gd)
 const INK := Color("#2b2118")
 const STONE := Color("#cfc8b8")
 const WOOD := Color("#8a5a33")
