@@ -2,10 +2,6 @@
   "city_center": {
     "name": "City Center",
     "color": "#c8553d",
-    "size": [
-      2,
-      2
-    ],
     "is_city_center": true,
     "produces": null,
     "upgrade": {
@@ -43,15 +39,22 @@
       "wall": "#efe6d0",
       "roof": "#c8402f",
       "accent": "#c1272d"
+    },
+    "footprint": [
+      3,
+      3
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "farm": {
     "name": "Farm",
     "color": "#7bc043",
-    "size": [
-      1,
-      1
-    ],
     "produces": "food",
     "base_rate_per_hour": 180,
     "rate_growth": 1.3,
@@ -69,15 +72,22 @@
       "shape": "field",
       "wall": "#efe3c8",
       "roof": "#d9742b"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "market": {
     "name": "Market",
     "color": "#e0a030",
-    "size": [
-      1,
-      1
-    ],
     "produces": "coins",
     "base_rate_per_hour": 500,
     "rate_growth": 1.3,
@@ -94,15 +104,22 @@
     "look": {
       "shape": "stall",
       "accent": "#d62828"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "lumber_camp": {
     "name": "Lumber Camp",
     "color": "#a9713c",
-    "size": [
-      1,
-      1
-    ],
     "produces": "wood",
     "base_rate_per_hour": 180,
     "rate_growth": 1.3,
@@ -120,15 +137,22 @@
       "shape": "lumber",
       "wall": "#b98a5a",
       "roof": "#7a4a28"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "quarry": {
     "name": "Quarry",
     "color": "#9aa3ab",
-    "size": [
-      1,
-      1
-    ],
     "produces": "stone",
     "base_rate_per_hour": 220,
     "rate_growth": 1.3,
@@ -144,15 +168,22 @@
     },
     "look": {
       "shape": "quarry"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "iron_mine": {
     "name": "Iron Mine",
     "color": "#5f7d95",
-    "size": [
-      1,
-      1
-    ],
     "produces": "iron",
     "base_rate_per_hour": 260,
     "rate_growth": 1.3,
@@ -169,15 +200,22 @@
     "look": {
       "shape": "mine",
       "accent": "#5f7d95"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "forge": {
     "name": "Forge",
     "color": "#b5532a",
-    "size": [
-      1,
-      1
-    ],
     "produces": "tools",
     "base_rate_per_hour": 60,
     "rate_growth": 1.3,
@@ -199,15 +237,22 @@
       "shape": "workshop",
       "wall": "#b9b2a6",
       "roof": "#8c3b2a"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "housing": {
     "name": "Housing",
     "color": "#d9b38c",
-    "size": [
-      1,
-      1
-    ],
     "produces": null,
     "villagers_per_level": 0.5,
     "upgrade": {
@@ -222,15 +267,22 @@
       "shape": "house",
       "wall": "#f1e2c4",
       "roof": "#e0762f"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "barracks": {
     "name": "Barracks",
     "color": "#7a4b8c",
-    "size": [
-      1,
-      1
-    ],
     "produces": null,
     "strength_base": 10,
     "strength_growth": 1.4,
@@ -246,15 +298,22 @@
       "shape": "tents",
       "roof": "#8c3b2a",
       "accent": "#c1272d"
+    },
+    "footprint": [
+      2,
+      2
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   },
   "roads": {
     "name": "Roads",
     "color": "#c9b28a",
-    "size": [
-      1,
-      1
-    ],
     "produces": null,
     "district": true,
     "output_bonus_per_level": 0.03,
@@ -270,10 +329,6 @@
   "tower": {
     "name": "Watchtower",
     "color": "#8a8f98",
-    "size": [
-      1,
-      1
-    ],
     "produces": null,
     "defense_base": 10,
     "defense_growth": 1.4,
@@ -290,6 +345,17 @@
       "cost_growth": 1.5,
       "base_seconds": 10,
       "time_growth": 2.4
+    },
+    "footprint": [
+      1,
+      1
+    ],
+    "sprite": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
     }
   }
 }

@@ -16,6 +16,8 @@ var _build_button := Button.new()
 var _settings := PanelContainer.new()
 var _settings_info := Label.new()
 var _reset_button := Button.new()
+var _overlay_button := Button.new()
+var _debug_report := Label.new()
 var _resource_labels: Dictionary = {}
 var _builders := Label.new()
 var _tabs := HBoxContainer.new()
@@ -68,6 +70,16 @@ func _ready() -> void:
 	_build_menu.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_build_menu)
 
+	_debug_report.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_debug_report.position.y = 190
+	_debug_report.add_theme_font_size_override("font_size", 17)
+	_debug_report.add_theme_color_override("font_outline_color", Color("#2b2118"))
+	_debug_report.add_theme_constant_override("outline_size", 6)
+	_debug_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_debug_report.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debug_report.hide()
+	add_child(_debug_report)
+
 	_make_settings()
 
 	_float_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +121,7 @@ func _show_city(city_id: String) -> void:
 	_rebuild_tabs()
 	_refresh_collect_all()
 	_refresh_build_button()
+	_refresh_debug_report()
 
 
 func _close_sheets() -> void:
@@ -143,6 +156,10 @@ func _make_settings() -> void:
 	box.add_child(header)
 	_settings_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_settings_info)
+	_overlay_button.custom_minimum_size = Vector2(0, 72)
+	_overlay_button.text = "Grid overlay (G)"
+	_overlay_button.pressed.connect(func(): _settings.hide(); _toggle_overlay())
+	box.add_child(_overlay_button)
 	_reset_button.custom_minimum_size = Vector2(0, 72)
 	_reset_button.pressed.connect(_on_reset_pressed)
 	box.add_child(_reset_button)
@@ -162,6 +179,31 @@ func _open_settings() -> void:
 	_reset_button.text = "Start over"
 	_reset_button.set_meta("armed", false)
 	_settings.show()
+
+
+## The layout debug overlay: grid, footprints, anchors and a list of
+## anything that overlaps or sits off the grid.
+func _toggle_overlay() -> void:
+	_city.set_debug_overlay(not _city.debug_overlay)
+	_refresh_debug_report()
+
+
+func _refresh_debug_report() -> void:
+	_debug_report.visible = _city.debug_overlay
+	if not _city.debug_overlay:
+		return
+	var report: Array = _city.debug_report()
+	var lines := ["GRID OVERLAY  -  yellow: footprint  -  pink dot: anchor  -  white: sprite  -  red: overlap"]
+	lines.append("No overlaps, nothing off the grid, no empty tiles." if report.is_empty() else "%d things to look at:" % report.size())
+	lines.append_array(report.slice(0, 12))
+	_debug_report.text = "\n".join(lines)
+	for line in report:
+		print("Layout check, %s: %s" % [GameState.active_city, line])
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_G:
+		_toggle_overlay()
 
 
 ## Erasing progress takes two taps.

@@ -34,5 +34,9 @@
     "kinds": 5,
     "soldiers_per_barracks": 2
   },
-  "fallback_art_set": "village"
+  "fallback_art_set": "village",
+  "grid": {
+    "tile_width": 128,
+    "tile_height": 74
+  }
 }

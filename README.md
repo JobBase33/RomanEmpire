@@ -23,17 +23,19 @@ About 450 checks of the game math. They read expected numbers from `data/`, so t
 
 | Path | What |
 | --- | --- |
-| `data/game.json` | Starting resources, builder count, 12-hour timer limit, autosave interval, look milestones, villager cap |
+| `data/game.json` | Starting resources, builder count, 12-hour timer limit, autosave interval, look milestones, villager cap, grid tile size |
 | `data/resources.json` | The six resources |
-| `data/building_types.json` | Per type: output, storage, upgrade cost, growth values, hand-tuned level overrides, and special effects (forge input, road bonus, housing villagers, barracks strength) |
+| `data/building_types.json` | Per type: output, storage, upgrade cost, growth values, hand-tuned level overrides, special effects (forge input, road bonus, housing villagers, barracks strength), footprint in tiles, and sprite scale and offset |
 | `data/hires.json` | Hire slot levels, hire costs, output bonus, extra slots from housing |
 | `data/gating.json` | What each city center level requires (`default` applies to every city) |
 | `data/unlocks.json` | Which center level opens each building type, the collect-all button, and the next building in a group |
-| `data/cities/<city>.json` | One file per city: buildings and their fixed grid positions (hidden until bought from the Build menu), art set, economy scale (cost, output, timer length), street spacing, scenery |
+| `data/cities/<city>.json` | One file per city, all in grid cells: road tiles, each building's cell (hidden until bought from the Build menu), wall, river, aqueduct, decorations, scenery, plus art set and economy scale |
 | `scripts/game_state.gd` | All game state and math. The screen only reads from it |
 | `scripts/game_data.gd` | Loads and checks the data files |
 | `scripts/save_store.gd` | The save file, its backup, and version migration |
 | `scripts/art_loader.gd` | The art contract |
+| `scripts/iso_grid.gd` | The one isometric grid: `grid_to_screen()` and its inverse. Everything on the map is placed through it |
+| `scripts/city_layout.gd` | Reads a layout as tiles and checks it for overlaps and gaps |
 | `scripts/ui/` | The screen. No game math |
 
 To change balance, edit the JSON and restart. Mistakes in the data (an unknown resource, a missing field) are reported in Godot's Output panel at startup.
@@ -46,6 +48,22 @@ Art sets are `village`, `capua`, `ostia` and `rome`.
 Type ids are the keys in `data/building_types.json`: `city_center`, `farm`, `market`, `lumber_camp`, `quarry`, `iron_mine`, `forge`, `housing`, `barracks`, `tower`. Roads have no image; they are drawn as streets.
 A missing file shows a stand-in drawn with shapes (a columned hall, a striped stall, tents and so on). Which stand-in a type uses is its `look` in `data/building_types.json`.
 Images are scaled to the width of the building's footprint and stand on its bottom corner.
+
+A city with no picture of its own for a building borrows the one from the `fallback_art_set` in `data/game.json` (the village), so new art shows up in every city until that city gets its own.
+
+`tools/cutout.py` prepares a raw image: it removes a flat background if the image has no transparency, crops tight and saves a PNG. `art/village/canva_manifest.csv` records which Canva image each village building came from.
+
+## The city grid
+
+The map is one isometric grid of tiles (`grid` in `data/game.json`, 128 by 74 pixels). The tile is a little taller than 2:1 because the building art is drawn at 30 degrees; at this size its walls run parallel to the roads. Set `tile_height` to 64 for an exact 2:1 grid.
+
+- **Footprints:** each building type has a `footprint` in tiles in `data/building_types.json` (city center 3 by 3, towers 1 by 1, the rest 2 by 2).
+- **Sprites:** an image is scaled so its width equals the width of its footprint, and stands on the footprint's front corner.
+- **Fine-tuning:** each type has `"sprite": { "scale": 1.0, "offset": [0, 0] }`. Scale multiplies the width; offset moves the image in pixels (x right, y down). To tune one look only, add `"levels": { "L07": { "scale": 0.95, "offset": [0, 4] } }` inside it.
+- **Layouts:** a city file lists road tiles and the top cell of each building. Blocks between roads are sized to their buildings; leftover tiles hold decorations. Land for buildings not yet bought is planted with the kinds listed under `overgrowth` until it is built on.
+- **Checking:** press **G** in the game (or Menu > Grid overlay) to draw the grid, every footprint (yellow when built, blue when not), each anchor (pink dot) and sprite box (white), with overlaps in red and a list of anything wrong. The same checks run at startup and in the tests.
+
+A new city needs only a new layout file and its id in the `cities` list in `data/game.json`.
 
 A city with no picture of its own for a building borrows the one from the `fallback_art_set` in `data/game.json` (the village), so new art shows up in every city until that city gets its own.
 

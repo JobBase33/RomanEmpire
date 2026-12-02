@@ -31,6 +31,7 @@ signal game_saved
 
 const GameData = preload("res://scripts/game_data.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
+const IsoGrid = preload("res://scripts/iso_grid.gd")
 
 ## Tests set these before calling start() or new_game().
 var data: GameData = null
@@ -65,6 +66,7 @@ func start() -> void:
 	if data == null:
 		data = GameData.new()
 		data.load_all()
+	IsoGrid.configure(data.game)
 	new_game()
 	load_game()
 	_add_timer(float(data.game.get("tick_seconds", 1)), tick)
@@ -131,9 +133,9 @@ func _build_index() -> void:
 					"site": entry["id"],
 					"index": i,
 					"in_group": is_group,
-					"grid": unit.get("grid", [0, 0]),
-					# Off the street grid (farms and mines outside the wall, towers on it); only the screen cares.
-					"outside": bool(unit.get("outside", false)),
+					# Top tile of the footprint on the city grid, and the footprint's size in tiles.
+					"cell": unit.get("cell", [0, 0]),
+					"footprint": data.building_types.get(entry["type"], {}).get("footprint", [1, 1]),
 					# A district building (roads) covers the whole city and has no spot of its own.
 					"district": bool(data.building_types.get(entry["type"], {}).get("district", false)),
 					"start_level": int(unit.get("start_level", 0)),

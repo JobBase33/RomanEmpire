@@ -1,19 +1,22 @@
 extends Node2D
 ## Decorative villagers. They never eat, earn or get saved: the city view
-## tells this node how many to show and where buildings are, and they
-## wander between them. Figures are created once and reused.
+## tells this node how many to show and which tiles are road, and they
+## stroll from road tile to neighbouring road tile. Figures are created
+## once and reused.
 ##
 ## Movement uses tweens, so no script runs per frame here.
 ## Art is optional: res://art/villagers/villager_<NN>.png (01, 02, ...).
 
+const IsoGrid = preload("res://scripts/iso_grid.gd")
 const ArtLoader = preload("res://scripts/art_loader.gd")
 
-const SPEED := 38.0   # pixels per second, in city coordinates
+const SECONDS_PER_TILE := 2.6
 const COLORS := ["#d1495b", "#3d7ea6", "#edae49", "#66a182", "#8e6bb8", "#c06c3e"]
+const STEPS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var _pool: Array = []
-var _spots: Array = []
-var _active := 0
+var _roads: Dictionary = {}     # Vector2i -> true
+var _road_list: Array = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -21,12 +24,16 @@ func _ready() -> void:
 	_rng.randomize()
 
 
-## Shows `count` villagers walking between `spots`. Cheap to call again
-## with the same numbers.
-## The first `soldiers` of them are drawn as soldiers.
-func populate(spots: Array, count: int, kinds: int, soldiers: int) -> void:
-	_spots = spots
-	if _spots.is_empty():
+## Shows `count` villagers walking the `roads` tiles; the first `soldiers`
+## of them (spread through the crowd) are drawn as soldiers. Cheap to call
+## again with the same numbers.
+func populate(roads: Dictionary, count: int, kinds: int, soldiers: int) -> void:
+	if roads != _roads:
+		_roads = roads
+		_road_list = roads.keys()
+		for figure in _pool:   # a different city: everyone starts somewhere new
+			figure.hide()
+	if _road_list.is_empty():
 		count = 0
 	while _pool.size() < count:
 		var figure := Figure.new()
@@ -38,39 +45,49 @@ func populate(spots: Array, count: int, kinds: int, soldiers: int) -> void:
 		_pool.append(figure)
 	for i in _pool.size():
 		var figure: Figure = _pool[i]
-		# Soldiers are spread through the crowd, not bunched at the front.
 		var soldier := soldiers > 0 and i % 3 == 0 and i / 3 < soldiers
 		if soldier != figure.soldier:
 			figure.soldier = soldier
 			figure.queue_redraw()
 		if i < count and not figure.visible:
-			figure.position = _random_spot()
+			figure.cell = _road_list[_rng.randi() % _road_list.size()]
+			# Each keeps to its own line within the road, so they do not walk in single file.
+			figure.lane = Vector2(_rng.randf_range(0.25, 0.75), _rng.randf_range(0.25, 0.75))
+			figure.position = _spot(figure)
 			figure.show()
 			_walk(figure)
 		elif i >= count and figure.visible:
 			figure.hide()
 			if figure.tween != null:
 				figure.tween.kill()
-	_active = count
 
 
-func _random_spot() -> Vector2:
-	var spot: Vector2 = _spots[_rng.randi() % _spots.size()]
-	return spot + Vector2(_rng.randf_range(-45, 45), _rng.randf_range(-6, 16))
+func _spot(figure: Figure) -> Vector2:
+	return IsoGrid.grid_to_screen(figure.cell.x + figure.lane.x, figure.cell.y + figure.lane.y)
 
 
 func _walk(figure: Figure) -> void:
-	if not figure.visible or _spots.is_empty():
+	if not figure.visible or _road_list.is_empty():
 		return
-	var target := _random_spot()
-	var seconds := maxf(0.5, figure.position.distance_to(target) / SPEED)
+	# Prefer to keep going; turn at junctions and dead ends.
+	var options := []
+	for step in STEPS:
+		if _roads.has(figure.cell + step) and step != -figure.heading:
+			options.append(step)
+	if options.is_empty():
+		options = [-figure.heading] if _roads.has(figure.cell - figure.heading) else [Vector2i.ZERO]
+	var step: Vector2i = figure.heading if options.has(figure.heading) and _rng.randf() < 0.7 else options[_rng.randi() % options.size()]
+	figure.heading = step
+	figure.cell += step
+	var target := _spot(figure)
 	figure.facing_left = target.x < figure.position.x
 	figure.queue_redraw()
 	if figure.tween != null:
 		figure.tween.kill()
 	figure.tween = figure.create_tween()
-	figure.tween.tween_property(figure, "position", target, seconds)
-	figure.tween.tween_interval(_rng.randf_range(0.5, 4.0))
+	figure.tween.tween_property(figure, "position", target, SECONDS_PER_TILE * _rng.randf_range(0.85, 1.2))
+	if _rng.randf() < 0.15:
+		figure.tween.tween_interval(_rng.randf_range(0.5, 3.0))
 	figure.tween.tween_callback(_walk.bind(figure))
 
 
@@ -80,6 +97,9 @@ class Figure extends Node2D:
 	var texture: Texture2D = null
 	var facing_left := false
 	var soldier := false
+	var cell := Vector2i.ZERO
+	var heading := Vector2i.ZERO
+	var lane := Vector2(0.5, 0.5)
 	var tween: Tween = null
 
 	func _draw() -> void:

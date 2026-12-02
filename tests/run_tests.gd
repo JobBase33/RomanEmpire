@@ -7,6 +7,8 @@ extends SceneTree
 const GameData = preload("res://scripts/game_data.gd")
 const GameStateScript = preload("res://scripts/game_state.gd")
 const SaveStore = preload("res://scripts/save_store.gd")
+const IsoGrid = preload("res://scripts/iso_grid.gd")
+const CityLayout = preload("res://scripts/city_layout.gd")
 
 const SAVE := "user://test_save.json"
 const C := "village"
@@ -26,7 +28,7 @@ func _init() -> void:
 		for t in ["production", "collect", "upgrade", "builders", "gating", "unlock_plot",
 				"offline_upgrade", "hires", "save_roundtrip", "clock_backward", "signals",
 				"all_levels_within_limits", "bad_save", "groups", "collect_all", "build_menu", "forge", "roads", "housing", "barracks", "towers",
-				"cities", "honest_playthrough"]:
+				"cities", "grid", "layouts", "honest_playthrough"]:
 			if only != "" and only != t:
 				continue
 			_clean()
@@ -686,3 +688,51 @@ func test_towers() -> void:
 	var b := fresh()
 	b.load_game()
 	check(b.defense == expected and b.level(C, "tower_1") == 3, "towers and defense survive a save")
+
+
+func test_grid() -> void:
+	print("grid")
+	IsoGrid.configure(data.game)
+	check(IsoGrid.tile_w == float(data.game["grid"]["tile_width"]) and IsoGrid.tile_h == float(data.game["grid"]["tile_height"]), "tile size comes from game.json")
+	var exact := true
+	for cell in [Vector2(0, 0), Vector2(3, -7), Vector2(-12, 5), Vector2(2.5, 9.25)]:
+		var back: Vector2 = IsoGrid.screen_to_grid(IsoGrid.grid_to_screen(cell.x, cell.y))
+		exact = exact and back.distance_to(cell) < 0.0001
+	check(exact, "screen_to_grid is the inverse of grid_to_screen")
+	var a: Vector2 = IsoGrid.grid_to_screen(4, 4)
+	var b: Vector2 = IsoGrid.grid_to_screen(5, 3)
+	check(near(a.y, b.y) and b.x > a.x, "cells with the same col + row sit at the same height on screen")
+	check(IsoGrid.grid_to_screen(5, 5).y > a.y, "a larger col + row is lower on screen, so it is drawn in front")
+	check(near(IsoGrid.footprint_width(2, 2), 2.0 * IsoGrid.tile_w), "a 2 by 2 footprint is two tiles wide on screen")
+	check(IsoGrid.footprint_front(1, 1, 2, 2) == IsoGrid.grid_to_screen(3, 3), "a sprite stands on the front corner of its footprint")
+
+
+func test_layouts() -> void:
+	print("layouts")
+	for type_id in data.building_types:
+		var t: Dictionary = data.building_types[type_id]
+		if not t.get("district", false):
+			check(t.get("footprint") is Array and t.has("sprite"), "%s has a footprint and sprite tuning in data" % type_id)
+	for city in data.city_order:
+		var layout: Dictionary = data.cities[city]
+		var problems: Array = CityLayout.problems(layout, data.building_types)
+		check(problems.is_empty(), "%s: nothing overlaps and everything is on the grid %s" % [city, problems.slice(0, 3)])
+		var empty: Array = CityLayout.empty_city_tiles(layout, data.building_types)
+		check(empty.is_empty(), "%s: every tile inside the city is road, building or decoration (%d empty)" % [city, empty.size()])
+		var roads: Dictionary = CityLayout.road_tiles(layout)
+		var reachable := 0
+		var total := 0
+		for b in CityLayout.buildings(layout, data.building_types):
+			if CityLayout.wall_tiles(layout).has(b["cell"]):
+				continue   # towers stand on the wall, not on a street
+			total += 1
+			var touches := false
+			for col in range(b["cell"].x - 1, b["cell"].x + b["size"].x + 1):
+				for row in range(b["cell"].y - 1, b["cell"].y + b["size"].y + 1):
+					touches = touches or roads.has(Vector2i(col, row))
+			reachable += 1 if touches else 0
+		check(reachable == total, "%s: every building stands beside a road (%d of %d)" % [city, reachable, total])
+	# A broken layout is caught.
+	var broken: Dictionary = data.cities[C].duplicate(true)
+	broken["buildings"].append({"id": "clash", "type": "farm", "cell": [1, 1]})
+	check(not CityLayout.problems(broken, data.building_types).is_empty(), "an overlapping building is reported")

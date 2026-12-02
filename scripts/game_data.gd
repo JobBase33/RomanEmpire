@@ -3,6 +3,8 @@ extends RefCounted
 ## It holds no game rules: the rules live in game_state.gd and read their
 ## numbers from here.
 
+const CityLayout = preload("res://scripts/city_layout.gd")
+
 const DATA_DIR := "res://data/"
 
 var game: Dictionary = {}
@@ -115,10 +117,12 @@ func _validate() -> void:
 				seen[unit.get("id")] = true
 			var district: bool = building_types.get(b.get("type"), {}).get("district", false)
 			for unit in (units if b.has("members") else [b]):
-				if not district and not (unit.get("grid") is Array and unit["grid"].size() == 2):
-					errors.append("%s building \"%s\" needs a grid position [x, y]" % [city_id, unit.get("id")])
+				if not district and not (unit.get("cell") is Array and unit["cell"].size() == 2):
+					errors.append("%s building \"%s\" needs a grid cell [col, row]" % [city_id, unit.get("id")])
 		if centers != 1:
 			errors.append("%s needs exactly one city center, found %d" % [city_id, centers])
+		for problem in CityLayout.problems(cities[city_id], building_types):
+			errors.append("%s layout: %s" % [city_id, problem])
 
 	for rules_id in gating:
 		if rules_id != "default" and not cities.has(rules_id):

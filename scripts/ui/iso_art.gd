@@ -7,8 +7,16 @@ extends RefCounted
 ## (shape, wall, roof, accent). Nothing here knows what a "forum" or a
 ## "temple" is called; it only knows shapes.
 
-const A := 75.0    # half a tile's width on screen
-const B := 43.3    # half a tile's height on screen (true isometric, matching building_view.gd)
+const IsoGrid = preload("res://scripts/iso_grid.gd")
+
+# Half a tile's width and height on screen, taken from the one grid.
+static var A := 64.0
+static var B := 37.0
+
+
+static func configure() -> void:
+	A = IsoGrid.tile_w / 2.0
+	B = IsoGrid.tile_h / 2.0
 const INK := Color("#2b2118")
 const STONE := Color("#cfc8b8")
 const WOOD := Color("#8a5a33")
