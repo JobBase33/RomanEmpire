@@ -20,7 +20,11 @@ static func art_path(art_set: String, building_type: String, level: int, milesto
 
 
 static func texture(art_set: String, building_type: String, level: int, milestones: Array) -> Texture2D:
-	var path := art_path(art_set, building_type, level, milestones)
+	return plain_texture(art_path(art_set, building_type, level, milestones))
+
+
+## Loads any optional image by path (scenery, villagers). Null when missing.
+static func plain_texture(path: String) -> Texture2D:
 	if _cache.has(path):
 		return _cache[path]
 	var tex: Texture2D = null

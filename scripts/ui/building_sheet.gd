@@ -42,6 +42,7 @@ func _ready() -> void:
 	header.add_child(_close)
 	box.add_child(header)
 
+	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_stats)
 	box.add_child(_storage)
 
@@ -75,6 +76,7 @@ func _ready() -> void:
 	GameState.building_changed.connect(func(city, _id): if city == city_id: _refresh())
 	GameState.resource_changed.connect(func(_id, _amount): _refresh())
 	GameState.builders_changed.connect(func(_free, _total): _refresh())
+	GameState.strength_changed.connect(func(_amount): _refresh())
 	GameState.pending_changed.connect(_on_pending_changed)
 	GameState.ticked.connect(_on_ticked)
 	hide()
@@ -120,15 +122,33 @@ func _refresh() -> void:
 
 	# Output
 	_stats.visible = built
-	if res_id == "":
-		_stats.text = "Reach level %d to unlock the next city." % gs.max_level() \
-				if gs.is_center(city_id, building_id) else ""
+	var type: Dictionary = gs.type_def(city_id, building_id)
+	if gs.is_center(city_id, building_id):
+		_stats.text = "Reach level %d to unlock the next city." % gs.max_level()
+	elif type.has("strength_base"):
+		_stats.text = "Trains soldiers. Total strength: %s\nStrength will matter when the Colosseum opens." % Fmt.num(gs.strength)
+	elif type.has("villagers_per_level"):
+		var per_slot := int(gs.data.hires.get("extra_slots", {}).get("housing_levels_per_slot", 0))
+		_stats.text = "Homes bring more villagers to the city (%d now)." % gs.villager_cap(city_id)
+		var max_extra: int = gs.max_hire_slots() - gs.base_hire_slots()
+		if per_slot > 0 and gs.extra_hire_slots(city_id) >= max_extra:
+			_stats.text += "\nHousing has opened all %d extra worker slots in every building." % max_extra
+		elif per_slot > 0:
+			_stats.text += "\nEvery %d housing levels open an extra worker slot in every building (%d more to go)." % [
+				per_slot, per_slot - gs.housing_levels(city_id) % per_slot]
+	elif res_id == "":
+		_stats.text = ""
 	else:
 		_stats.text = "Output: %s %s per hour" % [Fmt.num(gs.building_rate(city_id, building_id)), _res_name(res_id)]
 		if level < gs.max_level():
 			_stats.text += "  (next level: %s)" % Fmt.num(gs.building_rate(city_id, building_id, level + 1))
 		if in_group:
 			_stats.text += "\nWhole group: %s per hour" % Fmt.num(gs.rate_per_hour(city_id, site))
+		var input: Dictionary = gs.consumed_input(city_id, site)
+		if not input.is_empty():
+			_stats.text += "\nTap to turn %s into %s (%d %s each). You have %s %s." % [
+				_res_name(input["resource"]), _res_name(res_id), int(input.get("amount", 1)), _res_name(input["resource"]),
+				Fmt.num(gs.resource_amount(input["resource"])), _res_name(input["resource"])]
 	_refresh_storage()
 
 	# City center requirements
@@ -149,13 +169,15 @@ func _refresh() -> void:
 	_hire_label.get_parent().visible = show_hires
 	if show_hires:
 		var bonus := int(round(float(gs.data.hires.get("output_bonus_per_hire", 0)) * 100))
-		_hire_label.text = "Workers %d / %d   (+%d%% output each)" % [gs.hires(city_id, building_id), gs.hire_slots_total(), bonus]
+		_hire_label.text = "Workers %d / %d   (+%d%% output each)" % [
+			gs.hires(city_id, building_id), gs.base_hire_slots() + gs.extra_hire_slots(city_id), bonus]
 		_hire_button.disabled = hire_reason != ""
 		match hire_reason:
 			"all_hired":
 				_hire_button.text = "All hired"
 			"slot_locked":
-				_hire_button.text = "Next slot at Lv %d" % gs.next_hire_slot_level(city_id, building_id)
+				var next_level: int = gs.next_hire_slot_level(city_id, building_id)
+				_hire_button.text = "Next slot at Lv %d" % next_level if next_level > 0 else "More housing needed"
 			_:
 				_hire_button.text = "Hire: " + _cost_text(gs.hire_cost(city_id, building_id))
 

@@ -1,7 +1,7 @@
 # Roman Tycoon
 
 Tap-to-collect idle tycoon for Android (iOS later), built with Godot 4.
-The design lives in [docs/blueprint.md](docs/blueprint.md). This is Phase 1: the foundation with placeholder art.
+The design lives in [docs/blueprint.md](docs/blueprint.md). All four launch cities are playable with placeholder art.
 
 ## Run it
 
@@ -17,7 +17,7 @@ The mouse acts as a finger: click to tap, drag to pan, wheel to zoom.
 godot --headless -s tests/run_tests.gd
 ```
 
-About 200 checks of the game math. They read expected numbers from `data/`, so they keep passing when balance changes. The last test plays a whole new game honestly and prints how long the village takes.
+About 450 checks of the game math. They read expected numbers from `data/`, so they keep passing when balance changes. The last test plays a whole new game as a casual player (eight short visits a day) and prints the day each city opens, which is the number to watch when tuning balance.
 
 ## Where things are
 
@@ -25,11 +25,11 @@ About 200 checks of the game math. They read expected numbers from `data/`, so t
 | --- | --- |
 | `data/game.json` | Starting resources, builder count, 12-hour timer limit, autosave interval, look milestones, villager cap |
 | `data/resources.json` | The six resources |
-| `data/building_types.json` | Per type: output, storage, upgrade cost, growth values, hand-tuned level overrides |
-| `data/hires.json` | Hire slot levels, hire costs, output bonus |
-| `data/gating.json` | What each city center level requires |
+| `data/building_types.json` | Per type: output, storage, upgrade cost, growth values, hand-tuned level overrides, and special effects (forge input, road bonus, housing villagers, barracks strength) |
+| `data/hires.json` | Hire slot levels, hire costs, output bonus, extra slots from housing |
+| `data/gating.json` | What each city center level requires (`default` applies to every city) |
 | `data/unlocks.json` | Which center level opens each building type, the collect-all button, and the next building in a group |
-| `data/cities/village.json` | The village layout: buildings, their fixed grid positions (hidden until bought from the Build menu), art set |
+| `data/cities/<city>.json` | One file per city: buildings and their fixed grid positions (hidden until bought from the Build menu), art set, economy scale (cost, output, timer length), street spacing, scenery |
 | `scripts/game_state.gd` | All game state and math. The screen only reads from it |
 | `scripts/game_data.gd` | Loads and checks the data files |
 | `scripts/save_store.gd` | The save file, its backup, and version migration |
@@ -42,9 +42,15 @@ To change balance, edit the JSON and restart. Mistakes in the data (an unknown r
 
 Drop files at `art/<art set>/<building type id>_L<NN>.png`, for example `art/village/farm_L01.png`.
 NN is `01`, `04`, `07` or `10`: levels 1-3 use L01, 4-6 use L04, 7-9 use L07, level 10 uses L10.
-Type ids are the keys in `data/building_types.json` (`city_center`, `farm`, `market`, `lumber_camp`, `quarry`).
+Art sets are `village`, `capua`, `ostia` and `rome`.
+Type ids are the keys in `data/building_types.json`: `city_center`, `farm`, `market`, `lumber_camp`, `quarry`, `iron_mine`, `forge`, `housing`, `barracks`. Roads have no image; they are drawn as streets.
 A missing file shows a colored box with the building name.
 Images are scaled to the width of the building's footprint and stand on its bottom corner.
+
+Optional extras, each with a drawn placeholder when missing:
+
+- Scenery: `art/<art set>/scenery_tree.png`, `scenery_bush.png`, `scenery_rock.png`
+- Villagers: `art/villagers/villager_01.png` to `villager_05.png` (the count is `villagers.kinds` in `data/game.json`), drawn facing right
 
 ## Save file
 

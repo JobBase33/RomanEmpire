@@ -37,6 +37,7 @@ func _ready() -> void:
 	scroll.add_child(_rows)
 
 	_empty.text = "Everything in this city has been built."
+	_empty.hide()
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_empty)
 
@@ -91,8 +92,16 @@ func _make_row(item: Dictionary) -> Control:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var cost: Dictionary = item["cost"]
 	var lines := [item["name"]]
+	if item["upgrade"]:
+		lines[0] += "  level %d  -  upgrade" % item["level"]
 	if item["produces"] != "":
 		lines[0] += "  -  makes " + _res_name(item["produces"])
+	elif type.has("output_bonus_per_level"):
+		lines[0] += "  -  +%d%% output for every building" % int(round(float(type["output_bonus_per_level"]) * 100))
+	elif type.has("villagers_per_level"):
+		lines[0] += "  -  more villagers and worker slots"
+	elif type.has("strength_base"):
+		lines[0] += "  -  adds strength"
 	if locked:
 		var lock: Dictionary = item["lock"]
 		if lock.has("previous"):
@@ -116,7 +125,7 @@ func _make_row(item: Dictionary) -> Control:
 
 	if not locked:
 		var buy := Button.new()
-		buy.text = "Build"
+		buy.text = "Upgrade" if item["upgrade"] else "Build"
 		buy.custom_minimum_size = Vector2(140, 72)
 		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy.disabled = item["reason"] != ""

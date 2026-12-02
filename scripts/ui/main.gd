@@ -13,6 +13,9 @@ var _city := CityView.new()
 var _sheet := BuildingSheet.new()
 var _build_menu := BuildMenu.new()
 var _build_button := Button.new()
+var _settings := PanelContainer.new()
+var _settings_info := Label.new()
+var _reset_button := Button.new()
 var _resource_labels: Dictionary = {}
 var _builders := Label.new()
 var _tabs := HBoxContainer.new()
@@ -65,6 +68,8 @@ func _ready() -> void:
 	_build_menu.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_build_menu)
 
+	_make_settings()
+
 	_float_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_float_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_float_layer)
@@ -84,7 +89,7 @@ func _ready() -> void:
 	GameState.builders_changed.connect(_on_builders_changed)
 	GameState.upgrade_finished.connect(_on_upgrade_finished)
 	GameState.building_changed.connect(func(_c, _id): _refresh_collect_all(); _refresh_build_button())
-	GameState.city_unlocked.connect(func(_c): _rebuild_tabs())
+	GameState.city_unlocked.connect(_on_city_unlocked)
 	GameState.active_city_changed.connect(_show_city)
 	GameState.game_loaded.connect(_show_everything)
 	_show_everything()
@@ -109,10 +114,68 @@ func _show_city(city_id: String) -> void:
 func _close_sheets() -> void:
 	_sheet.close()
 	_build_menu.close()
+	_settings.hide()
+
+
+func _on_city_unlocked(city_id: String) -> void:
+	_rebuild_tabs()
+	_show_toast("%s is open! Find it in the tabs above." % GameState.data.cities[city_id].get("name", city_id))
+
+
+# ---------------------------------------------------------------- settings
+
+func _make_settings() -> void:
+	_settings.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_settings.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	_settings.add_child(box)
+	var header := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "Settings"
+	title.add_theme_font_size_override("font_size", 34)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(_settings.hide)
+	header.add_child(title)
+	header.add_child(close_button)
+	box.add_child(header)
+	_settings_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_settings_info)
+	_reset_button.custom_minimum_size = Vector2(0, 72)
+	_reset_button.pressed.connect(_on_reset_pressed)
+	box.add_child(_reset_button)
+	_settings.hide()
+	add_child(_settings)
+
+
+func _open_settings() -> void:
+	_close_sheets()
+	var open_cities := 0
+	for city_id in GameState.data.city_order:
+		if GameState.is_city_unlocked(city_id):
+			open_cities += 1
+	_settings_info.text = "Cities open: %d of %d\nStrength: %s\nThe game saves by itself every %d seconds and when you leave the app." % [
+		open_cities, GameState.data.city_order.size(), Fmt.num(GameState.strength),
+		int(GameState.data.game.get("autosave_seconds", 30))]
+	_reset_button.text = "Start over"
+	_reset_button.set_meta("armed", false)
+	_settings.show()
+
+
+## Erasing progress takes two taps.
+func _on_reset_pressed() -> void:
+	if not _reset_button.get_meta("armed", false):
+		_reset_button.set_meta("armed", true)
+		_reset_button.text = "Tap again to erase all progress"
+		return
+	_settings.hide()
+	GameState.reset_game()
 
 
 func _on_build_pressed() -> void:
-	_sheet.close()
+	_close_sheets()
 	_build_menu.open(GameState.active_city)
 
 
@@ -199,6 +262,10 @@ func _make_tab_row() -> Control:
 	_collect_all.text = "Collect all"
 	_collect_all.pressed.connect(_on_collect_all)
 	row.add_child(_collect_all)
+	var settings_button := Button.new()
+	settings_button.text = "Menu"
+	settings_button.pressed.connect(_open_settings)
+	row.add_child(settings_button)
 	return margin
 
 
@@ -208,6 +275,7 @@ func _rebuild_tabs() -> void:
 	for city_id in GameState.data.city_order:
 		var tab := Button.new()
 		tab.text = GameState.data.cities[city_id].get("name", city_id)
+		tab.tooltip_text = "" if GameState.is_city_unlocked(city_id) else "Opens when the previous city center reaches level %d" % GameState.max_level()
 		tab.toggle_mode = true
 		tab.button_pressed = city_id == GameState.active_city
 		tab.disabled = not GameState.is_city_unlocked(city_id)
@@ -237,7 +305,11 @@ func _on_building_tapped(building_id: String, screen_pos: Vector2) -> void:
 	var amount: int = GameState.collect(city, site)
 	if amount > 0:
 		_float_gain(GameState.produced_resource(city, site), amount, screen_pos)
-	_build_menu.close()
+	elif GameState.pending(city, site) > 0:
+		# Work is waiting but the input (iron, for a forge) has run out.
+		var input: Dictionary = GameState.consumed_input(city, site)
+		_float_note("Needs " + GameState.data.resources_by_id.get(input.get("resource", ""), {}).get("name", "input"), screen_pos)
+	_close_sheets()
 	_sheet.open(city, building_id)
 
 
@@ -267,10 +339,18 @@ func _show_toast(text: String) -> void:
 ## "+12 Food" drifting up from where the player tapped. Labels are reused.
 func _float_gain(res_id: String, amount: int, screen_pos: Vector2) -> void:
 	var res: Dictionary = GameState.data.resources_by_id.get(res_id, {})
+	_float_text("+%s %s" % [Fmt.num(amount), res.get("name", res_id)], Color(res.get("color", "#ffffff")), screen_pos)
+
+
+func _float_note(text: String, screen_pos: Vector2) -> void:
+	_float_text(text, Color("#ff9a8a"), screen_pos)
+
+
+func _float_text(text: String, color: Color, screen_pos: Vector2) -> void:
 	var label: Label = _float_pool[_float_next]
 	_float_next = (_float_next + 1) % _float_pool.size()
-	label.text = "+%s %s" % [Fmt.num(amount), res.get("name", res_id)]
-	label.add_theme_color_override("font_color", Color(res.get("color", "#ffffff")))
+	label.text = text
+	label.add_theme_color_override("font_color", color)
 	label.reset_size()
 	label.position = screen_pos - Vector2(label.size.x / 2.0, 70)
 	label.modulate.a = 1.0

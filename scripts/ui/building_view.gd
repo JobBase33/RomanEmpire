@@ -38,7 +38,7 @@ func setup(city: String, id: String) -> void:
 	_site = info["site"]
 	_shows_badge = info["index"] == 0
 	position = grid_to_world(info["grid"], _size)
-	_pending = GameState.pending(city, _site)
+	_pending = GameState.collectable(city, _site)
 	_full = GameState.is_full(city, _site)
 	_pill_box.set_corner_radius_all(12)
 	GameState.building_changed.connect(_on_building_changed)
@@ -81,6 +81,11 @@ func hit_rect() -> Rect2:
 	return _box_rect().grow(10.0)
 
 
+## How far below the building's middle its front edge is, for villagers.
+func front_offset() -> float:
+	return _foot().y * 0.30 + 26.0
+
+
 ## A building that has not been bought yet is not drawn and cannot be tapped.
 func is_on_map() -> bool:
 	return GameState.level(city_id, building_id) > 0 or GameState.is_upgrading(city_id, building_id)
@@ -120,6 +125,11 @@ func _draw() -> void:
 		var left: float = GameState.upgrade_seconds_left(city_id, building_id)
 		_pill("Upgrading " + Fmt.duration(left), Vector2(0, box.position.y - 20), Color("#e07a1f"), Color.WHITE, 17)
 
+	if _shows_badge and _full and _pending <= 0:
+		# A full forge with no iron to work on.
+		var input: Dictionary = GameState.consumed_input(city_id, _site)
+		var need: String = GameState.data.resources_by_id.get(input.get("resource", ""), {}).get("name", "input")
+		_pill("Needs " + need, Vector2(box.end.x - 6, box.position.y + 2), Color("#d62828"), Color.WHITE, 17)
 	if _shows_badge and _pending > 0:
 		var res: Dictionary = GameState.data.resources_by_id.get(GameState.produced_resource(city_id, _site), {})
 		var at := Vector2(box.end.x - 6, box.position.y + 2)

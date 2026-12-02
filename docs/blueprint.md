@@ -101,3 +101,15 @@ Colosseum fights, the four later provinces and other civilizations, daily quests
 7. Orientation: portrait.
 8. Buying buildings: new buildings are bought from a Build menu, not by tapping plots. Empty plots are never shown. Positions are still fixed per city in the layout file; a bought building appears at its spot (this refines "No free building placement" in section 1, it does not replace it).
 9. Direction: the city should end up full of buildings and feel lively. Keep this in mind for layouts (dense, few gaps), villagers and decoration in later phases.
+10. Decisions made while building the rest (the blueprint left these open; all numbers are in data files and can change):
+    - Forge: it builds up work over time like any building. A tap turns iron from the player's stock into tools, one iron per tool, up to the work waiting. With no iron, nothing is lost; the work keeps waiting.
+    - Roads: one per city, with no spot on the map. Bought and upgraded in the Build menu, opens at city center level 3, +3% output per level for every building in that city. Streets are drawn between the building blocks and widen with the level.
+    - Housing: each level adds villagers. Every 8 housing levels in a city open one extra worker slot in every building of that city, up to 3 extra. "Nearby" is read as "in the same city".
+    - Barracks: each gives strength, growing with level. Strength is only a number until the Colosseum exists.
+    - Cities: every city has all building types. Group sizes grow: village 3 markets, 3 housing, 2 forges, 2 barracks; Capua 4/4/3/3; Ostia 5/5/4/4; Rome 6/6/6/6. A new city starts with a center, a farm and a market.
+    - Economy: all cities share one stock of resources. Each city file has an "economy" scale for cost, output and timer length, so later cities cost more and produce more.
+    - Gating: one "default" rule set for every city in gating.json; a city can have its own set under its id.
+    - Colosseum plot: reserved in each city's layout file, not shown in the game.
+    - Villagers: a few at the start, up to 40 on screen in a finished city, walking between buildings.
+    - Pacing, measured with a simulated casual player (eight short visits a day): Capua opens on day 3, Ostia on day 6, Rome on day 8, Rome is finished on day 12.
+11. Not built, because they need store or SDK accounts or are on the later list: ads, purchases and the shop, extra builders, cloud save, phone notifications, the Colosseum, later provinces, daily quests, the world map.
